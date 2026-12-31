@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Growing up · Photo review</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--paper:#f7f6f1;--ink:#20352e;--text:#42564e;--muted:#586c63;--line:#dcded5;--accent:#175c49;--pale:#e2ede5;--warn:#8b4a20}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button,select,input[type=checkbox]{cursor:pointer}button,select,input[type=date],input[type=search]{background:white;border:1px solid #ccd3c9;padding:9px 14px;border-radius:9px}button{font-weight:600}button:hover,select:hover{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.47;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:white;padding:11px 21px}button.primary:enabled:hover{background:#0a4435}
+button.text{padding:7px 10px;background:none;border-color:transparent;font-size:14px}
+:focus-visible{outline:3px solid #c38639;outline-offset:3px}
+header{background:#163f36;color:#fff}header .wrap,.row,.wraprow,.tabs,.summary,.brand,.tools,.actions{display:flex;align-items:center;gap:12px}
+.wrap{width:min(1440px,92%);margin:auto}header .wrap{height:74px;justify-content:space-between}.brand{font:26px Georgia,serif}.brand svg{width:34px;height:36px}.tools{font-size:14px;color:#d1e7d8}.tools button{color:#fff;border-color:#5e7d73;background:none}.tools button:hover{border-color:white}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(32px,3.5vw,46px)/1.15 Georgia,serif;letter-spacing:-1px;overflow-wrap:anywhere}h2{font:normal 29px Georgia,serif}h3{font-size:16px}.summary{justify-content:space-between;flex-wrap:wrap;margin:32px 0 23px}.summary p{margin:6px 0 0;color:var(--muted)}.summary .actions{gap:18px}#duration{font-variant-numeric:tabular-nums;font-size:17px}
+.settings{background:#fff;border:1px solid var(--line);display:flex;gap:20px;align-items:center;padding:18px 22px;border-radius:16px;flex-wrap:wrap}
+.settings label:not(.check){flex:1;min-width:145px}label{font-weight:600;font-size:13px;color:var(--text)}label select{display:block;width:100%;margin-top:5px;padding:9px;font-weight:400;background:var(--paper);border:1px solid transparent;font-size:15px}input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;vertical-align:-4px}
+#tip{margin:18px 0 10px;color:var(--text);font-size:14px}
+.navbar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #ccd4ca;flex-wrap:wrap;padding:0 0 7px;margin-top:12px}
+.tabs{flex-wrap:wrap;gap:5px}.tabs button{padding:9px 12px;border:0;background:none;font-size:14px}.tabs .active{background:var(--pale);color:#104d3e}.count{color:var(--muted);font-size:13px;padding-left:6px;font-weight:400}
+#search{width:178px;padding:8px 10px;font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(185px,100%),1fr));gap:18px;margin:22px 0}
+.shot{padding:0;background:#fff;overflow:hidden;border:1px solid var(--line);border-radius:13px;text-align:left;display:flex;flex-direction:column;width:100%;min-width:0;font-weight:400;transition:box-shadow .15s}
+.shot:hover{box-shadow:0 5px 14px #32473612}
+.with-date{display:flex;flex-direction:column;min-width:0;gap:6px}
+.with-date .shot{flex:auto}
+.use-date{background:var(--pale);color:var(--accent);border:1px solid #bdd5c6;padding:9px 4px;font-size:14px}
+.use-date:enabled:hover{background:#cee6d8}
+.frame{aspect-ratio:1;background:#e6e8e2;position:relative;display:flex;width:100%;align-items:center;justify-content:center;overflow:hidden}
+.frame img{width:100%;height:100%;object-fit:contain;display:block}.multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;align-content:center}.multi img{height:auto;aspect-ratio:1;object-fit:cover}
+.badge{position:absolute;top:9px;left:9px;border-radius:6px;background:#142d27dc;color:white;padding:3px 8px;font-size:12px;font-weight:500}
+.detail{padding:12px 13px;width:100%;min-width:0}.detail strong{font-size:15px}.detail small,.muted{color:var(--muted);font-size:13px}.detail small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0 8px}.line{display:flex;justify-content:space-between;align-items:center;gap:6px}.tag{color:var(--accent);font-weight:600;font-size:13px}.warn{color:var(--warn)}.detail .score{color:var(--muted);font-size:12px}
+#empty{text-align:center;margin:65px 0;font-size:17px}#pages{justify-content:center}#bottom{border-top:1px solid var(--line);margin:30px 0;padding-top:14px;overflow-wrap:anywhere}
+dialog{padding:24px;border-radius:20px;border:0;background:#fff;color:var(--ink);max-height:94vh;max-width:94vw;width:980px;box-shadow:0 12px 48px #142d272b}
+dialog::backdrop{background:#12231ed0}dialog header{background:none;color:var(--ink);margin-bottom:15px}
+#filename{overflow-wrap:anywhere;font-size:15px;font-weight:600}.split{display:grid;grid-template-columns:1.25fr 1fr;gap:24px}
+.stage{display:flex;align-items:center;justify-content:center;background:#e8eae4;border-radius:12px;min-height:210px;overflow:hidden;padding:8px}
+#canvas{display:inline-block;position:relative;max-width:100%;line-height:0}#full{max-width:100%;max-height:52vh;display:block;object-fit:contain}
+#canvas.mark{cursor:crosshair}i.point{position:absolute;border-radius:50%;width:13px;height:13px;border:2px solid white;background:#15614a;pointer-events:none;box-shadow:0 0 0 2px #123f31;transform:translate(-50%,-50%)}
+#prompt,#editMsg{margin:9px 0}.wraprow{flex-wrap:wrap}.editrow{display:flex;flex-direction:column;gap:14px}
+.faces{display:flex;flex-wrap:wrap;gap:8px;max-height:35vh;overflow:auto;padding:4px}
+.faces button{font-size:12px;border:2px solid transparent;padding:4px;background:#f4f5f1;border-radius:8px}
+.faces button.selected{border-color:var(--accent);background:var(--pale)}.faces img{width:104px;max-height:164px;object-fit:contain;border-radius:5px;display:block;margin:auto}
+#day{font-size:16px;font-weight:400;margin-right:8px;padding:7px}
+#dateOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin:10px 0 6px;max-height:43vh;overflow:auto}
+.date-option{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:#f4f7f3;padding:10px 12px;font-weight:400}
+.date-option strong{font-size:16px;color:var(--accent)}
+.date-option:hover{background:var(--pale)}
+#dateHint{margin-top:4px}
+#similar{display:flex;gap:8px;overflow:auto;padding:5px 0}#similar button{flex:none;padding:3px}#similar img{display:block;width:68px;height:68px;border-radius:5px;object-fit:cover}
+#actions{margin-top:14px;padding-top:16px;border-top:1px solid var(--line);justify-content:flex-end;flex-wrap:wrap}
+#skip{color:#8d402f;margin-right:auto}.smallbox{width:480px;overflow-wrap:anywhere}.smallbox p{margin:14px 0}.smallbox .actions{justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+progress{width:100%;height:16px;accent-color:var(--accent)}#message{background:#fbede0;padding:12px 16px;border-radius:12px;margin:14px auto}
+[hidden]{display:none!important}
+@media(max-width:760px){.split{grid-template-columns:1fr}.tools span{display:none}.settings{padding:14px;gap:10px}.settings label:not(.check){min-width:130px}.settings select{font-size:14px}#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.summary{margin:22px 0 16px}.brand{font-size:22px}.tools{gap:4px}.tools button{padding:7px}dialog{padding:16px}.stage{min-height:130px}#full{max-height:36vh}.tabs button{padding:7px}}
+#dob{width:100%;display:block;margin-top:5px;padding:8px;background:var(--paper);border-color:transparent;font-weight:400}
+#identity{margin-top:12px;background:white;border:1px solid var(--line);border-radius:15px;padding:13px 20px}
+#identity summary{cursor:pointer;font-weight:600}#matchCount{margin-left:12px;font-size:13px;color:var(--accent)}
+#identity p{max-width:85ch;margin:8px 0;color:var(--text);font-size:14px}#refList{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#refList button{position:relative;padding:3px}#refList img{width:58px;display:block;border-radius:5px}
+#refList span{position:absolute;top:-5px;right:-4px;background:var(--ink);color:#fff;border-radius:50%;width:19px;height:19px;line-height:17px}
+#matchResult,#dobTip{color:var(--accent);font-size:14px;margin-top:8px}
+#refAdd{margin-top:8px}.similarity{color:var(--accent);font-size:13px;display:block}
+#dobTip:empty{display:none}.tabs{flex-wrap:wrap}
+#scoreBar{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:18px 22px;background:#e8f0e8;border:1px solid #d2dfd6;border-radius:16px}
+#scoreBar .intro{flex:1;min-width:175px}#scoreBar strong{font:22px Georgia,serif}#scoreBar small{font-size:13px;display:block;color:#456354;margin-top:4px}
+#music{width:100%;min-width:230px;padding:10px;background:#fff;border:1px solid #d1dcd4;border-radius:9px;font-size:15px;margin:0}
+#volume{width:130px;accent-color:#175c49;vertical-align:middle}#volumeNum{display:inline-block;width:36px;text-align:right}#preview{min-width:106px}
+#musicLabel{width:min(100%,305px)}#scoreBar button:disabled{opacity:.5}#scoreBar button{padding:10px 18px}#voice{display:none}
+@media(max-width:720px){#scoreBar{padding:14px;gap:10px}#musicLabel{width:100%}#volume{width:96px}}
+.navbar{position:sticky;top:0;z-index:30;background:var(--paper);padding:10px 0 9px;box-shadow:0 7px 8px -10px #163f3644;gap:8px}
+#tabs{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.tabs button{flex-shrink:0;white-space:nowrap}
+#bulk{display:flex;width:100%;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #dde2d9;padding-top:8px}
+#bulk button{padding:7px 12px;font-size:14px}
+#bulk label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#bulkCount{color:var(--accent);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+#bulkNote{color:var(--text);font-size:13px}
+#bulk .push{margin-left:auto}#excludeMarked{background:#854129;color:white;border-color:#854129}
+#excludeMarked:enabled:hover{background:#6e301f}
+.tile{position:relative;min-width:0;display:flex;flex-direction:column;gap:6px}
+.tile>.shot{flex:1}.tile.marked>.shot{box-shadow:0 0 0 3px #287052;border-color:white}
+.tile .tick{cursor:pointer;position:absolute;right:9px;top:9px;display:grid;place-items:center;border-radius:8px;width:33px;height:33px;background:#fffc;box-shadow:0 1px 4px #0c322544}
+.tick input{width:21px;height:21px;margin:0}
+.tile.marked .tick{background:white}
+#tip{scroll-margin-top:120px}.tile{scroll-margin-top:155px}
+@media(max-width:850px){#bulk{gap:7px}#bulk button{padding:7px;font-size:13px}#search{width:130px}#bulkNote{display:none}}
+@media(max-width:550px){#tabs{flex-basis:100%}#search{width:100%}.navbar{gap:4px;padding-top:5px}#bulk .push{display:none}#bulkCount{margin-right:auto}#bulk{padding-top:4px}#bulk label{font-size:12px}.tile{scroll-margin-top:190px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 36 38" fill="none" stroke="#e4ebd8" stroke-width="1.7"><rect x="3" y="4" width="23" height="28" rx="4" transform="rotate(-10 14 18)"/><rect x="10" y="7" width="23" height="28" rx="4" fill="#163f36"/><circle cx="21.5" cy="17" r="4" fill="#efb67a" stroke="none"/><path d="M14 29 Q21.5 18 29 29"/></svg>Growing up</div>
+<div class="tools"><span>Local review</span><button id="open" class="text">Open project folder</button><button id="stop" class="text">Exit</button></div>
+</div></header>
+<main class="wrap">
+<div class="summary">
+<div><h1 id="title">Your timeline</h1><p id="info">Reading photos…</p></div>
+<div class="actions"><strong id="duration"></strong><button class="primary" id="render" disabled>Create video</button></div>
+</div>
+<section class="settings" aria-label="Video options">
+<label>Choose photos<select id="interval"><option value="week">One per week</option><option value="month">One per month</option><option value="quarter">One per quarter</option><option value="all">All eligible photos</option></select></label>
+<label>Frame<select id="shape"><option value="square">Square · 1:1</option><option value="vertical">Portrait · 9:16</option></select></label>
+<label>Transition<select id="mode"><option value="morph">Morph and fade</option><option value="fade">Fade only</option></select></label>
+<label>Pace<select id="pace"><option value="quick">Quick · 0.6 s</option><option value="normal">Gentle · 1.2 s</option><option value="slow">Slow · 1.8 s</option></select></label>
+<label>Date taken · bottom right<select id="dates"><option value="full">Day, month and year</option><option value="month">Month and year</option><option value="off">Hide date</option><option value="age" hidden>Month, year and age</option></select></label>
+<label>Birth date · optional<input id="dob" type="date" aria-describedby="dobTip"></label>
+</section>
+<div id="dobTip"></div>
+<section id="scoreBar" aria-label="Soundtrack">
+<div class="intro"><strong>Soundtrack</strong><small>45-second loops · Gentle fades at both ends</small></div>
+<label id="musicLabel"><select id="music" aria-label="Music mood">
+<option value="off">No music</option>
+<option value="lullaby">Lullaby · Soft piano &amp; cello</option>
+<option value="starlight">Starlight · Little kalimba</option>
+<option value="keepsake">Keepsake · Warm acoustic guitar</option>
+<option value="wonder">Wonder · Dreamy bells</option>
+<option value="sunbeams">Sunbeams · Playful ukulele</option>
+</select></label>
+<button id="preview" type="button" disabled>▶ Preview</button>
+<label>Volume <input id="volume" aria-label="Music volume" type="range" min="0" max="100" step="1"><output for="volume" id="volumeNum">65%</output></label>
+<audio id="voice" preload="none" loop></audio>
+</section>
+<details id="identity">
+<summary>Find the same person <span id="matchCount">Optional · on this PC</span></summary>
+<p>Open a photo in <b>All photos</b>, select a face and choose <b>Use as reference</b>. Add clear photos from different ages for better results. Click a reference below to remove it.</p>
+<div id="refList"></div>
+<div class="wraprow"><button id="find" class="primary">Find matches</button><button id="filter" hidden>Use matches on timeline</button><button id="clearRefs" hidden>Clear face matching</button></div>
+<p id="matchResult" role="status" aria-live="polite"></p>
+<p>First use downloads the SFace model (about 39 MB) for local recognition. Photos stay on this PC. Reference choices and similarity scores are saved in this project. Check results before exporting, especially for relatives and large age gaps.</p>
+</details>
+<div id="message" hidden role="alert"></div>
+<p id="tip">Check each face and date. Open any card to change the face, set a date or choose a different picture.</p>
+<div class="navbar"><nav class="tabs" id="tabs"></nav><input type="search" id="search" placeholder="Find a filename" aria-label="Find a filename">
+<div id="bulk" role="group" aria-label="Photo selection">
+<label><input type="checkbox" id="selectPage">Select page</label>
+<span id="bulkCount" aria-live="polite">0 checked</span>
+<button id="clearMarked" hidden>Clear</button><span id="bulkNote" role="status"></span>
+<span class="push"></span>
+<button id="undoBulk" hidden>Undo exclusion</button><button id="restoreMarked" hidden>Restore selected</button>
+<button id="excludeMarked" disabled>Exclude selected</button>
+</div></div>
+<div id="grid"></div><p id="empty" hidden></p><div class="row" id="pages"></div>
+<p id="bottom" class="muted"></p>
+</main>
+<dialog id="editor">
+<header class="line"><div><div id="filename"></div><div id="remaining" class="tag" aria-live="polite"></div></div><button class="text" id="closeEdit">Cancel</button></header>
+<div class="split"><div>
+<div class="stage"><div id="canvas"><img id="full" alt="Original photograph" draggable="false"></div></div>
+<div class="line" id="markRow" style="margin-top:10px"><button id="mark">Mark eyes</button><span class="muted" id="prompt">Use this if the detector missed a face.</span></div>
+</div><div class="editrow">
+<div id="datePanel" hidden>
+<h3>Choose the date taken</h3>
+<p class="muted" id="dateHint">Click a date to save and continue. File dates can reflect a copy or edit.</p>
+<div id="dateOptions" aria-live="polite"></div>
+</div>
+<div><h3 id="dayTitle">Date taken</h3><div class="wraprow" style="margin-top:6px"><input id="day" type="date" aria-label="Date taken"><span id="source" class="muted"></span></div></div>
+<div id="faceChooser"><h3 id="which">Choose the face</h3><div class="faces" id="faces"></div><p id="notes" class="muted"></p><div class="wraprow"><button id="refAdd">Use as reference</button><button id="useFace" hidden>Add to automatic selection</button></div></div>
+<div id="alternatives"><h3>Other photos from this period</h3><div id="similar"></div><p class="muted">Open an alternative to use it instead of an automatic pick. Unsaved changes will be lost.</p></div>
+</div></div>
+<p id="editMsg" class="warn" role="alert"></p>
+<div id="actions" class="actions"><button id="skip">Exclude</button><button id="later" hidden>Skip for now</button><button id="reset">Let app choose</button><button id="pin" hidden>Pin to timeline</button><button id="save" class="primary">Pin to timeline</button></div>
+</dialog>
+<dialog class="smallbox" id="exportBox"><h2 id="exportTitle">Creating your video</h2><p id="exportText"></p><progress id="progress" max="100" value="0"></progress><div class="actions" id="done" hidden><button id="back">Back to review</button><button class="primary" id="show">Open folder</button></div></dialog>
+<dialog class="smallbox" id="bye"><h2>Review closed</h2><p>Your choices are saved on this computer. You can close the tab.</p></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const el=(type,cls='',txt='')=>{const e=document.createElement(type);e.className=cls;e.textContent=txt;return e}
+const img=(url,alt)=>{const i=el('img');i.alt=alt;i.loading='lazy';i.src=url;return i}
+let state,tab='Timeline',page=0,active,face,eyes=[],marking=false,busy=false,selected=new Set(),token=0
+const perPage=60, format=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+const dateText=d=>d?format.format(new Date(d+'T00:00:00Z')):'Missing date'
+const thumb=(r,j,shape=state.settings.shape)=>'photo/'+r.i+'/'+j+'/'+shape+(j===-2?'?v='+token:'')
+const mainFace=r=>r.pick===-2?-2:r.pick>=0&&r.pick!==null?r.pick:r.effective>=0&&r.effective!=null?r.effective:r.faces.length?r.match?.best??0:'full'
+const tabs={
+ 'Timeline':()=>state.order.map(i=>state.items[i]),
+ 'Group photos':()=>state.items.filter(r=>r.faces.length>1),
+ 'Missing dates':()=>state.items.filter(r=>!r.day&&r.pick!==-1),
+ 'No face found':()=>state.items.filter(r=>!r.faces.length&&r.pick===null),
+ 'All photos':()=>state.items,
+ 'Excluded':()=>state.items.filter(r=>r.pick===-1),
+ 'Likely matches':()=>state.items.filter(r=>r.match?.strong),
+ 'Check matches':()=>state.items.filter(r=>r.match&&!r.match.strong)
+}
+function visibleList(){
+ const q=$('search').value.toLowerCase()
+ const list=tabs[tab]().filter(r=>r.name.toLowerCase().includes(q))
+ return tab==='Timeline'?list:list.sort((a,b)=>(a.day||'z').localeCompare(b.day||'z'))
+}
+const groupReview=()=>tab==='Group photos'&&active?.faces.length>1
+const dateReview=()=>tab==='Missing dates'&&active&&!active.day
+const needsDate=r=>!r.day&&r.pick!==-1
+const unassigned=r=>r.pick===null&&!(state.matching.enabled&&r.effective!=null&&r.effective>=0)
+let dateRequest=0
+let refreshGrid=false
+async function api(action,body){
+ const res=await fetch(action,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const obj=await res.json()
+ if(!res.ok)throw Error(obj.error||'Reopen the review from the program window.')
+ return obj
+}
+function problem(err){$('message').textContent=err.message;$('message').hidden=false}
+function button(label,fn,cls=''){let b=el('button',cls,label);b.onclick=fn;return b}
+const marked=new Set()
+let onPage=[],undoIds=[],checkedNodes=[]
+function refreshBulk(){
+ const excluded=[...marked].filter(i=>state.items[i].pick===-1).length
+ const onScreen=onPage.filter(i=>marked.has(i)).length
+ $('selectPage').checked=onScreen>0&&onScreen===onPage.length
+ $('selectPage').indeterminate=onScreen>0&&onScreen<onPage.length
+ $('selectPage').disabled=!onPage.length||busy
+ $('bulkCount').textContent=marked.size+' checked'+(marked.size>onScreen?' · '+(marked.size-onScreen)+' elsewhere':'')
+ $('clearMarked').hidden=marked.size===0
+ $('excludeMarked').disabled=busy||marked.size===excluded
+ $('restoreMarked').hidden=excluded===0
+ $('restoreMarked').disabled=busy
+ $('undoBulk').hidden=undoIds.length===0
+ $('undoBulk').disabled=busy
+ for(const [i,box,tile] of checkedNodes){
+  box.checked=marked.has(i);box.disabled=busy
+  tile.classList.toggle('marked',box.checked)
+ }
+}
+$('selectPage').onchange=()=>{
+ for(const i of onPage)if($('selectPage').checked)marked.add(i);else marked.delete(i)
+ refreshBulk()
+}
+$('clearMarked').onclick=()=>{marked.clear();refreshBulk()}
+async function applyBulk(exclude,undo=false){
+ if(busy)return
+ const ids=(undo?undoIds:[...marked]).filter(i=>(state.items[i].pick===-1)!==exclude)
+ if(!ids.length)return
+ busy=true;refreshBulk()
+ try{
+  state=await api('bulk',{ids,exclude})
+  if(exclude)undoIds=ids
+  else undoIds=undoIds.filter(i=>state.items[i].pick===-1)
+  $('bulkNote').textContent=ids.length+(exclude?' excluded':' restored')+' · Original files unchanged'
+  marked.clear();$('message').hidden=true
+ }catch(e){problem(e);$('bulkNote').textContent=e.message}
+ finally{busy=false;draw()}
+}
+$('excludeMarked').onclick=()=>applyBulk(true)
+$('restoreMarked').onclick=()=>applyBulk(false)
+$('undoBulk').onclick=()=>applyBulk(false,true)
+function card(r){
+ const chosen=selected.has(r.i),m=mainFace(r),group=r.faces.length>1&&r.pick===null&&!(r.effective!=null&&r.effective>=0)&&!(r.match&&tab.includes('matches'))
+ const c=button('',()=>{if(!busy)edit(r)},'shot')
+ const frame=el('div','frame'+(group?' multi':''))
+ if(group)r.faces.slice(0,4).forEach((f,j)=>frame.append(img(thumb(r,j,'square'),'')))
+ else frame.append(img(thumb(r,m),''))
+ if(chosen||group)frame.append(el('span','badge',group?r.faces.length+' faces':'#'+selected.get(r.i)))
+ const details=el('div','detail')
+ details.append(el('strong',r.day?'':'warn',dateText(r.day)),el('small','',r.name))
+ let label=r.pick===-1?'Excluded':!r.day?'Set date':group?'Choose face':m==='full'?'Mark eyes':r.pinned?'Pinned':chosen?'Automatic':r.pick!==null||r.effective>=0&&r.effective!=null?'Auto candidate':!r.faces[0].auto?'Check photo':'Alternative'
+ const line=el('div','line')
+ line.append(el('span', 'tag'+(['Set date','Choose face','Check photo','Mark eyes'].includes(label)?' warn':''),label))
+ if(r.faces[m]&&!group)line.append(el('span','score',r.faces[m].score+'/100'))
+ if(r.age)details.append(el('small',r.age==='Before birth date'?'warn':'',r.age))
+ if(r.match){
+  const score=r.match.scores[r.match.best].toFixed(2)
+  const label=r.pick!=null&&r.pick>=0&&r.pick!==r.match.best?'Different face selected':r.match.strong?'Likely match · '+score:'Review · '+score
+  details.append(el('span','similarity',label))
+ }
+ if(r.effective===-1&&r.pick===null)line.replaceChildren(el('span','tag','Filtered out'))
+ details.append(line);c.title=r.name;c.append(frame,details)
+ const box=el('div','tile')
+ box.append(c)
+ if(!r.day&&r.raw&&r.faces.length===1&&r.pick!==-1&&r.pick!==-2){
+  box.className='tile with-date'
+  const quick=button('Use '+dateText(r.raw),()=>{if(!busy){quick.disabled=true;return update({i:r.i,confirmGuess:r.raw},tab==='Missing dates')}},'use-date')
+  quick.title=r.origin+' Add this photo to automatic selection.'
+  box.append(quick)
+ }
+ const labelBox=el('label','tick'),check=el('input')
+ check.type='checkbox';check.title='Select '+r.name;check.ariaLabel=check.title
+ check.onchange=()=>{if(check.checked)marked.add(r.i);else marked.delete(r.i);$('bulkNote').textContent='';refreshBulk()}
+ checkedNodes.push([r.i,check,box]);labelBox.append(check);box.append(labelBox)
+ return box
+}
+function draw(){
+ selected=new Map(state.order.map((i,k)=>[i,k+1]))
+ $('title').textContent=state.title||'Your timeline'
+ $('info').textContent=state.items.length+' photos reviewed by the app  ·  '+state.duplicates+' identical copies skipped  ·  '+state.errors+' unreadable'
+ const s=state.seconds,n=state.order.length
+ $('duration').textContent=n+' selected'+(n>=2?'  ·  '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'')
+ $('render').disabled=n<2||busy||state.matching.status.running
+ for(const [id,val] of Object.entries(state.settings))$(id).value=val
+ syncMusic()
+ $('dates').disabled=!!state.settings.dob
+ if(state.settings.dob)$('dates').value='age'
+ const before=state.order.filter(i=>state.items[i].age==='Before birth date').length
+ $('dobTip').textContent=state.settings.dob?'Bottom right · Capture month and year plus age in completed years and months.'+(before?' Check '+before+' selected before birth. Only the month and year will appear for those photos.':''):''
+ showMatching()
+ const list=visibleList()
+ const pending=tab==='Group photos'?list.filter(unassigned).length:0
+ $('tip').textContent=tab==='Missing dates'?'Open a photo to compare its dates. Choose a date to save it and open the next photo.':tab==='Group photos'?(pending?pending+' left. Click the face to save it and open the next unassigned photo.':list.length?'All matching group photos reviewed. Check Missing dates for any photos awaiting a date.':'No matching group photos.'):'Check each face and date. Open any card to change the face, set a date or choose a different picture.'
+ if(tab.includes('matches'))$('tip').textContent='Scores out of 100 describe image quality. The decimal shows face similarity. Higher means more similar. Check the face against the original. Open any card to correct it.'
+ const tabScroll=$('tabs').scrollLeft||0
+ $('tabs').replaceChildren()
+ for(const [title,filter] of Object.entries(tabs)){
+  if(title.includes('matches')&&!state.matching.available)continue
+  const b=button(title,()=>{tab=title;page=0;$('search').value='';draw();if($('tabs').getBoundingClientRect().top<55)$('tip').scrollIntoView?.()},title===tab?'active':'')
+  b.append(el('span','count',filter().length));$('tabs').append(b)
+ }
+ $('tabs').scrollLeft=tabScroll
+ const currentTab=$('tabs').querySelector?.('.active')
+ if(currentTab){const x=currentTab.offsetLeft-$('tabs').offsetLeft;if(x<tabScroll||x+currentTab.offsetWidth>tabScroll+$('tabs').clientWidth)$('tabs').scrollLeft=Math.max(0,x-16)}
+ page=Math.min(page,Math.max(0,Math.ceil(list.length/perPage)-1))
+ const shown=list.slice(page*perPage,(page+1)*perPage)
+ onPage=shown.map(r=>r.i);checkedNodes=[]
+ undoIds=undoIds.filter(i=>state.items[i].pick===-1)
+ $('grid').replaceChildren(...shown.map(card))
+ refreshBulk()
+ $('empty').hidden=!!list.length
+ $('empty').textContent=tab==='Timeline'&&!n?'No picks yet. Open Group photos, Missing dates or All photos to choose pictures.':'No matching pictures here.'
+ if(tab==='Missing dates'&&!list.length)$('empty').textContent=$('search').value?'No more missing dates match this search.':'All photo dates reviewed.'
+ if(n===1&&tab==='Timeline'){$('empty').hidden=false;$('empty').textContent='Choose a second photo in All photos or try a shorter interval.'}
+ $('pages').replaceChildren()
+ if(list.length>perPage){
+  const change=p=>{page+=p;draw();$('tip').scrollIntoView()}
+  const prev=button('Previous',()=>change(-1)),next=button('Next',()=>change(1))
+  prev.disabled=!page;next.disabled=(page+1)*perPage>=list.length
+  $('pages').append(prev,el('span','muted',(page+1)+' / '+Math.ceil(list.length/perPage)),next)
+ }
+ $('bottom').textContent='Settings and selections saved in '+state.folder+' · choices.json. The scan log lists unreadable files.'
+}
+function showMatching(){
+ const m=state.matching,n=m.references.length
+ $('matchCount').textContent=n?n+' reference'+(n===1?'':'s')+(m.available?' · '+m.strong+' likely'+(m.enabled?' · Filter on':''):''):'Optional · on this PC'
+ $('refList').replaceChildren()
+ for(const {i,j} of m.references){
+  const r=state.items[i],b=button('',()=>matchAction({action:'remove',i,j}))
+  b.title='Remove reference · '+r.name;b.disabled=m.status.running
+  b.append(img(thumb(r,j,'square'),r.name),el('span','','×'));$('refList').append(b)
+ }
+ $('find').disabled=!n||m.status.running
+ $('find').textContent=m.available&&!m.pending?'Matches up to date':m.available?'Match remaining photos':'Find matches'
+ if(m.available&&!m.pending)$('find').disabled=true
+ $('filter').hidden=!m.available
+ $('filter').disabled=m.status.running
+ $('filter').textContent=m.enabled?'Restore unfiltered timeline':'Use matches on timeline'
+ $('clearRefs').hidden=!n
+ $('clearRefs').disabled=m.status.running
+ $('matchResult').textContent=m.status.error||m.status.message||(m.available?m.strong+' likely out of '+m.available+' photos compared. '+(m.pending?m.pending+' still to compare. ':'')+(m.enabled?'Filter on. Your choices and pins take priority. Other unconfirmed faces stay out.':'Review Likely matches and Check matches. Your timeline has not been filtered.'):'Adding or removing a reference resets match results and turns off the filter.')
+}
+let polling=false
+async function watchMatches(){
+ if(polling)return
+ polling=true
+ try{
+  while(state.matching.status.running){
+   await new Promise(resolve=>setTimeout(resolve,600))
+   const s=await api('match-status')
+   if(s.running){$('matchResult').textContent=s.message;continue}
+   if(busy)continue
+   state=await api('state')
+   if(!s.error&&state.matching.available&&!$('editor').open){tab='Likely matches';page=0;$('search').value=''}
+   draw()
+  }
+ }catch(e){problem(e)}finally{polling=false}
+}
+async function matchAction(data){
+ if(busy)return
+ busy=true
+ try{
+  state=await api('matching',data)
+  if(tab.includes('matches')&&!state.matching.available){tab='All photos';page=0}
+  $('message').hidden=true
+  if($('editor').open)$('editor').close()
+  $('identity').open=true
+ }catch(e){if($('editor').open)$('editMsg').textContent=e.message;else problem(e)}
+ finally{busy=false;draw()}
+ if(state.matching.status.running)watchMatches()
+}
+$('refAdd').onclick=()=>matchAction({action:state.matching.references.some(a=>a.i===active.i&&a.j===face)?'remove':'add',i:active.i,j:face})
+$('useFace').onclick=()=>save(face,false)
+$('find').onclick=()=>matchAction({action:'run'})
+$('filter').onclick=()=>{tab='Timeline';page=0;$('search').value='';return matchAction({action:'toggle',enabled:!state.matching.enabled})}
+$('clearRefs').onclick=()=>matchAction({action:'clear'})
+async function update(data,advance=false){
+ if(busy)return
+ // Keep the pre-save order in case correcting a date moves the current card.
+ const list=advance?visibleList():[]
+ const pos=list.findIndex(r=>r.i===data.i)
+ const dialog=$('editor')
+ const previousTab=tab,fromGrid=!dialog.open
+ const eligible=tab==='Missing dates'?needsDate:unassigned
+ const next=advance&&pos>=0?list.slice(pos+1).concat(list.slice(0,pos)).find(eligible):null
+ busy=true
+ if(advance&&!fromGrid){dialog.inert=true;$('remaining').textContent='Saving…'}
+ let continuing=false
+ try{
+  state=await api('update',data)
+  token++;$('message').hidden=true
+  if(next&&tab===previousTab&&(fromGrid?!dialog.open:dialog.open&&active.i===data.i)){
+   const index=visibleList().findIndex(r=>r.i===next.i)
+   if(index>=0&&eligible(state.items[next.i])){
+    page=Math.floor(index/perPage)
+    edit(state.items[next.i])
+    continuing=refreshGrid=true
+   }
+  }
+  if(!continuing)dialog.close()
+ }
+ catch(e){if($('editor').open)$('editMsg').textContent=e.message;else problem(e)}
+ finally{
+  dialog.inert=false;busy=false
+  if(!continuing){
+   refreshGrid=false
+   if(advance&&dialog.open)$('remaining').textContent='Choice not saved. Try again.'
+   draw()
+  }
+ }
+}
+$('editor').onclose=()=>{if(refreshGrid){refreshGrid=false;draw()}}
+$('editor').oncancel=e=>{if(busy)e.preventDefault()}
+function points(){
+ $('canvas').classList.toggle('mark',marking)
+ $('canvas').querySelectorAll('.point').forEach(p=>p.remove())
+ if(marking)for(const [x,y] of eyes){let p=el('i','point');p.style.left=x*100+'%';p.style.top=y*100+'%';$('canvas').append(p)}
+ $('prompt').textContent=marking?['Click the centre of the leftmost eye.','Now click the other eye.','Both eyes marked. Click again to start over.'][eyes.length]:'Use this if the detector missed a face.'
+ $('mark').textContent=marking?'Reset eyes':'Mark eyes'
+}
+function faceList(){
+ const itemId=active.i
+ $('faces').replaceChildren()
+ $('faces').scrollTop=0
+ active.faces.forEach((f,i)=>{
+  const b=button('',event=>{
+   if(busy||active.i!==itemId||(groupReview()&&event?.detail>1))return
+   face=i;marking=false
+   if(groupReview())return save(i)
+   faceList()
+  },!marking&&face===i?'selected':'')
+  b.append(img(thumb(active,i),'Face '+(i+1)),el('span','',f.score+'/100'))
+  if(active.match){
+   const likely=active.match.strong&&active.match.best===i
+   b.append(el('span','similarity',(likely?'Likely · ':'Similarity ')+active.match.scores[i].toFixed(2)))
+  }
+  $('faces').append(b)
+ })
+ $('which').textContent=groupReview()?'Click the face to save and continue':active.faces.length?'Choose the face':'Mark both eyes on the picture'
+ $('notes').textContent=marking?'Manual eye picks use an aligned fade.':face===null?'Pick a face to include this photo.':(active.faces[face]?.notes.join(' · ')||'Check the crop and date before using this photo.')
+ $('save').disabled=marking?eyes.length!==2:face===null
+ $('save').hidden=groupReview()&&!marking&&face===null
+ $('pin').disabled=$('save').disabled
+ $('refAdd').hidden=marking||face===null||groupReview()
+ $('refAdd').disabled=state.matching.status.running
+ $('refAdd').textContent=state.matching.references.some(a=>a.i===active.i&&a.j===face)?'Remove reference':'Use as reference'
+ $('useFace').hidden=!state.matching.available||marking||face===null||groupReview()||active.faces.length!==1
+ if(active.match&&!marking&&face!==null)$('notes').textContent+=' · Similarity '+active.match.scores[face].toFixed(2)
+ points()
+}
+async function loadDateOptions(r,request){
+ const box=$('dateOptions')
+ box.replaceChildren(el('span','muted','Reading the available dates…'))
+ box.scrollTop=0
+ try{
+  const {options}=await api('dates/'+r.i)
+  if(request!==dateRequest||active.i!==r.i||!dateReview())return
+  box.replaceChildren()
+  for(const opt of options){
+   const b=button('',e=>{
+    if(busy||request!==dateRequest||active.i!==r.i||!dateReview()||e?.detail>1)return
+    return update({i:r.i,dateOnly:opt.day,source:opt.source},true)
+   },'date-option')
+   b.append(el('span','muted',opt.source),el('strong','',dateText(opt.day)))
+   box.append(b)
+  }
+  if(!options.length)box.append(el('span','muted','No valid dates found. Enter a date below.'))
+ }catch(e){
+  if(request===dateRequest)box.replaceChildren(el('span','warn','Could not read the dates. Enter one below or skip this photo.'))
+ }
+}
+function edit(r){
+ const request=++dateRequest
+ active=r;face=r.pick!==null&&r.pick>=0?r.pick:r.faces.length===1?0:r.pick===null&&r.effective!=null&&r.effective>=0?r.effective:r.pick===null&&r.match&&tab.includes('matches')?r.match.best:null
+ marking=r.pick===-2||!r.faces.length;eyes=r.manual?r.manual.slice():[]
+ $('editMsg').textContent='';$('filename').textContent=r.name
+ const flow=groupReview()
+ const dates=dateReview()
+ $('datePanel').hidden=!dates
+ $('dayTitle').textContent=dates?'Or enter a date':'Date taken'
+ $('faceChooser').hidden=$('markRow').hidden=dates
+ $('later').hidden=!dates
+ $('full').style.visibility='hidden'
+ $('full').onload=()=>{$('full').style.visibility='visible'}
+ $('full').src=thumb(r,'original')
+ $('day').value=r.day||(flow||dates?'':r.raw)
+ $('source').textContent=flow&&!r.day?(r.raw?'Suggested '+dateText(r.raw)+'. ':'')+'Enter the date now or confirm it later in Missing dates.':r.origin
+ $('remaining').textContent=flow?visibleList().filter(unassigned).length+' unassigned in this view':''
+ $('closeEdit').textContent=flow||dates?'Done':'Cancel'
+ $('skip').textContent=flow||dates?'Exclude and next':'Exclude'
+ const group=r.faces.length>1
+ $('pin').hidden=!group || tab==='Group photos'
+ $('reset').hidden=group && r.pick===null && (flow||!!r.day)
+ $('reset').textContent=group?(r.pick===null?'Confirm date only':'Clear face'):r.day?'Let app choose':'Confirm date for automatic selection'
+ $('save').textContent=flow?'Save and next':group?(r.day?'Add to automatic selection':'Confirm date and add to automatic selection'):(r.day?'Pin to timeline':'Confirm date and pin')
+ if(dates){
+  marking=false;points()
+  const count=visibleList().length
+  $('remaining').textContent=count+' left in this view'
+  $('later').disabled=count<2
+  $('source').textContent=r.faces.length>1&&r.pick===null?'Choose the face later in Group photos.':!r.faces.length&&r.pick===null?'You can mark both eyes later in No face found.':''
+  $('pin').hidden=$('reset').hidden=true
+  $('save').hidden=$('save').disabled=false
+  $('save').textContent='Save date and next'
+  loadDateOptions(r,request)
+ }else faceList()
+ let others=flow||dates?[]:state.items.filter(v=>v.i!==r.i&&v.slot&&v.slot===r.slot&&v.pick!==-1).sort((a,b)=>(b.faces[0]?.score||0)-(a.faces[0]?.score||0))
+ $('similar').replaceChildren()
+ for(const v of others.slice(0,24)){
+   let b=button('',()=>edit(v));b.title=v.name;b.append(img(thumb(v,mainFace(v),'square'),v.name));$('similar').append(b)
+ }
+ $('alternatives').hidden=!others.length||state.settings.interval==='all'
+ if(!$('editor').open)$('editor').showModal()
+ $('editor').scrollTop=0
+}
+function save(pick,pinned=false){
+ const day=$('day').value
+ if(pick!==-1&&!day&&(!groupReview()||active.day||$('day').validity?.badInput)){$('editMsg').textContent='Enter the date the photo was taken.';$('day').focus();return}
+ if(dateReview()&&pick!==-1)return update({i:active.i,dateOnly:day},true)
+ if(dateReview())return update({i:active.i,day:'',pick:-1,pinned:false},true)
+ return update({i:active.i,day,pick,manual:eyes,pinned},groupReview()&&pick!==null)
+}
+$('later').onclick=()=>{
+ if(busy||!dateReview())return
+ const list=visibleList(),position=list.findIndex(r=>r.i===active.i)
+ if(position<0||list.length<2)return
+ const target=(position+1)%list.length
+ page=Math.floor(target/perPage)
+ refreshGrid=true
+ edit(list[target])
+}
+$('mark').onclick=()=>{marking=true;eyes=[];faceList()}
+$('full').onclick=e=>{
+ if(!marking)return
+ const box=$('full').getBoundingClientRect()
+ if(eyes.length===2)eyes=[]
+ eyes.push([(e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height]);faceList()
+}
+$('save').onclick=e=>{if(!busy&&!(dateReview()&&e?.detail>1))return save(marking?-2:face,active.faces.length<=1)}
+$('pin').onclick=()=>save(marking?-2:face,true)
+$('reset').onclick=()=>save(null)
+$('skip').onclick=()=>save(-1)
+$('closeEdit').onclick=()=>$('editor').close()
+$('search').oninput=()=>{page=0;draw()}
+const player=$('voice')
+function stopMusic(){
+ player.pause();$('preview').textContent='▶ Preview'
+}
+function syncMusic(){
+ const off=$('music').value==='off'
+ $('preview').disabled=$('volume').disabled=off
+ $('volumeNum').textContent=$('volume').value+'%'
+ player.volume=Number($('volume').value)/100
+ if(off)stopMusic()
+}
+$('volume').oninput=syncMusic
+$('preview').onclick=async()=>{
+ if(!player.paused){stopMusic();return}
+ const track=$('music').value
+ if(track==='off')return
+ if(player.getAttribute?.('src')!=='music/'+track)player.src='music/'+track;syncMusic()
+ try{await player.play();$('preview').textContent='Ⅱ Pause'}catch(e){problem(e)}
+}
+document.querySelectorAll('.settings input,.settings select,#music,#volume').forEach(e=>e.onchange=()=>{
+ if(e.id==='music')stopMusic()
+ const settings={...state.settings,[e.id]:e.type==='checkbox'?e.checked:e.value}
+ update({settings})
+})
+$('open').onclick=$('show').onclick=()=>api('open',{}).catch(problem)
+$('stop').onclick=async()=>{stopMusic();try{await api('stop',{});$('bye').showModal()}catch(e){problem(e)}}
+$('bye').oncancel=e=>e.preventDefault()
+$('exportBox').oncancel=e=>{if($('done').hidden)e.preventDefault()}
+$('back').onclick=()=>$('exportBox').close()
+async function exportMovie(start){
+ stopMusic()
+ $('progress').hidden=false;$('progress').value=0;$('done').hidden=true
+ $('exportTitle').textContent='Creating your video';$('exportText').textContent='Please keep the program window open.'
+ $('exportBox').showModal()
+ try{
+  let status=start?await api('render',{}):await api('status')
+  while(status.running){
+   $('progress').value=status.percent
+   $('exportText').textContent=status.percent+'% complete. Keep the program window open.'
+   await new Promise(resolve=>setTimeout(resolve,650))
+   status=await api('status')
+  }
+  if(status.error)throw Error(status.error)
+  $('exportTitle').textContent='Your video is ready'
+  $('exportText').textContent=status.file
+ }catch(e){$('exportTitle').textContent='Export interrupted';$('exportText').textContent=e.message}
+ finally{$('progress').hidden=true;$('done').hidden=false}
+}
+$('render').onclick=()=>exportMovie(true)
+api('state').then(s=>{state=s;draw();if(s.matching.status.running){$('identity').open=true;watchMatches()}if(s.status.running)exportMovie(false)}).catch(problem)
+</script>
+</body>
+</html>
