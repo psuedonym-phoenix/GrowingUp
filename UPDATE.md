@@ -1,12 +1,14 @@
-# Growing Up live render monitor — Windows update
+# Faster morph rendering for Windows
 
-For the original GrowingUp-Music-Windows.zip edition with an existing local installation.
+This update includes the live render monitor. It works with an existing installation of the original music edition or the render monitor edition.
 
-1. Close Growing Up completely, including its program window.
+1. Close Growing Up completely, including the console window.
 2. Extract the entire update ZIP into a folder.
-3. Double-click Update.cmd and follow its messages.
-4. Reopen your existing GrowingUp.exe. Choose Create video to see the monitor.
+3. Double-click **Update.cmd** and follow its messages.
+4. Reopen your existing **GrowingUp.exe** and use **Morph and fade** as usual.
 
-The updater only changes six application files. It checks their exact SHA-256 hashes and backs up existing files. It does not touch projects, original photos, models, music, libraries or videos. No Python, package install or internet download is needed. If a file is not from the supported earlier edition, the updater refuses to overwrite it. If your system blocks the script, use a new Windows build or build from source; do not change your system security policy.
+The renderer chooses a worker count automatically based on available CPU cores and memory. Rendering speed depends on the PC, photo sizes and transition type. The video still plays at 30 fps. The scan thread setting is independent.
 
-The source code is GPL-3.0-only (see LICENSE). For the full current source, build instructions and notices, see https://github.com/psuedonym-phoenix/GrowingUp.
+The updater checks seven application files. It backs up files that need changing under `%LOCALAPPDATA%\GrowingUp\AudioV1\Render-backup-...` and leaves your photos, project data, downloads, libraries and videos alone. Close other copies of the program before installing. If a file has been customised, the updater stops before making changes. If Windows blocks the script, use a current Windows build or build from source.
+
+The code is GPL-3.0-only. See LICENSE and the [full source and build instructions](https://github.com/psuedonym-phoenix/GrowingUp).

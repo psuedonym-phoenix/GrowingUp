@@ -6,13 +6,17 @@ Turn a folder of family photos into a short film that shows how a face changes o
 
 This is a preview. Keep the original photos and your previous installation. The Windows launcher is unsigned. A Windows build workflow is included in the source. The cross-built preview has been tested with simulated face data and real MP4 exports on Linux. End-to-end Windows installation and live face recognition still need verification.
 
-## Render monitor update
+## Faster morph rendering
 
-Video export now shows a live preview of the most recent actual rendered video frame, including date/age captions. This is not a slideshow of thumbnails. The monitor displays the current photo/transition, generated and encoded frame counts, elapsed time, average render speed, estimated remaining time and encoded output size. Rendering runs in a separate worker, so the local review page can keep responding during expensive calculations. The preview stays at the most recent frame while the renderer is busy. After 15 seconds without progress it shows a warning, and after 60 seconds it indicates a possible stall. These warnings are advisory; complex frames and final encoding can legitimately take longer. A connection problem is reported separately.
+**Already using the music or render monitor edition?** Close Growing Up, download and extract [GrowingUp-Render-Update.zip](GrowingUp-Render-Update.zip), then run **Update.cmd**. Reopen your existing EXE. The [updater](UPDATE.md) backs up the application files it changes. Your projects, settings, models and videos stay in place.
 
-**Already using the music edition?** Download [GrowingUp-Render-Update.zip](GrowingUp-Render-Update.zip), extract it, close Growing Up completely, and run **Update.cmd**. Reopen your existing EXE. The update checks the installed source files and backs them up before changing them. Your projects, settings, models and videos are not changed.
+**Morph and fade** automatically splits frame calculations across up to six CPU workers. It can start the next frame while FFmpeg encodes the current one. It uses one thread on low-memory or smaller machines and falls back to one if a helper fails. No additional software or settings are needed. The export monitor shows how many frames your PC renders per second. Finished movies still play at 30 fps with the same resolution, captions, pacing and H.264 quality settings.
 
-For a fresh installation, use a current Windows build from [Actions](../../actions) or build from source. The two original ZIP files at the repository root are unchanged legacy snapshots; they do not contain the live render monitor. If you install the original music Windows ZIP instead, run it once and then apply the update above.
+For a new installation, download a successful [Windows preview build](https://github.com/psuedonym-phoenix/GrowingUp/actions/workflows/windows.yml) or [build from source](BUILD.md). The original GrowingUp-GitHub.zip is a legacy source snapshot.
+
+### Reading the render monitor
+
+The preview shows the most recent rendered video frame, including any date or age caption. The monitor lists the current photo or transition, rendered and encoded frame counts, speed, elapsed time, estimated time remaining and output size. A warning appears after 15 seconds without progress. After 60 seconds it indicates a possible stall. Large frames and final encoding can take longer, so these warnings never cancel the export. Connection problems are reported separately.
 
 ## Quick start
 
@@ -71,7 +75,7 @@ Choose a mood, click **Preview** and set **Volume**. The selected music and leve
 | [Starlight](app/music/starlight.wav) | Rounded kalimba notes and soft chords | 45.00 s |
 | [Keepsake](app/music/keepsake.wav) | Fingerpicked guitar and warm strings | 45.06 s |
 | [Wonder](app/music/wonder.wav) | Floating, bell-like tones | 44.96 s |
-| Sunbeams (included in the original source archive; restored automatically during builds) | Light ukulele and marimba | 45.32 s |
+| [Sunbeams](app/music/sunbeams.wav) | Light ukulele and marimba | 45.32 s |
 
 **No music** creates a silent video with no audio stream. With a soundtrack, the MP4 uses stereo AAC at 48 kHz. The music files are [CC0](app/music/LICENSE.txt).
 

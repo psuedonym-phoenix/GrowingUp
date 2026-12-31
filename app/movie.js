@@ -2,6 +2,7 @@
 const {fs,path,same,stamp}=require('./store'),{image,align}=require('./photos'),{age}=require('./core')
 const {createCanvas,ImageData}=require('@napi-rs/canvas'),{spawn}=require('node:child_process')
 const {once}=require('node:events')
+const {blendRows,MorphPool}=require('./morph')
 const tracks=['lullaby','starlight','keepsake','wonder','sunbeams']
 const sizes={square:[1080,1080],vertical:[1080,1920]},pace={quick:[4,14],normal:[9,27],slow:[16,38]}
 const ffmpeg=process.platform==='win32'?path.join(__dirname,'../node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe'):'ffmpeg'
@@ -38,7 +39,7 @@ async function portrait(root,it,s,w,h){
 }
 // Smooth radial basis displacement, limited to nearby facial landmarks. For
 // large changes of pose and manual two-eye crops use a simple aligned fade.
-function field(a,b,w,h){
+function field(a,b,w,h,pool){
  if(!a.pose||!b.pose||a.norm.length!==b.norm.length||Math.abs(a.pose[0]-b.pose[0])>.34)return
  const delta=a.norm.map(([x,y],i)=>[b.norm[i][0]-x,b.norm[i][1]-y])
  const drift=delta.map(([x,y])=>Math.hypot(x,y))
@@ -52,46 +53,66 @@ function field(a,b,w,h){
   for(let j=i;j<n+2;j++)mat[i][j]/=d
   for(let k=0;k<n;k++)if(k!==i){const u=mat[k][i];for(let j=i;j<n+2;j++)mat[k][j]-=u*mat[i][j]}
  }
- const X=new Float32Array(w*h),Y=new Float32Array(w*h)
+ const shared=pool?.buffers()
+ const X=shared?.X??new Float32Array(w*h),Y=shared?.Y??new Float32Array(w*h)
  const r=16,nx=Math.ceil(w/r)+1,ny=Math.ceil(h/r)+1
- const grid=[]
+ const gx=new Float64Array(nx*ny),gy=new Float64Array(nx*ny)
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
   const x=i*r,y=j*r,u=(x-a.tx)/a.dist,v=(y-a.ty)/a.dist
   let dx=0,dy=0
   for(let k=0;k<n;k++){const p=kernel(u,v,mid[k]);dx+=p*mat[k][n];dy+=p*mat[k][n+1]}
   const taper=Math.max(0,Math.min(1,x/(w*.12),(w-x)/(w*.12),y/(h*.12),(h-y)/(h*.12)))*a.dist
-  grid.push([dx,dy].map(v=>taper*Math.min(.36,Math.max(-.36,v))))
+  gx[j*nx+i]=taper*Math.min(.36,Math.max(-.36,dx))
+  gy[j*nx+i]=taper*Math.min(.36,Math.max(-.36,dy))
  }
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const u=(x%r)/r,v=(y%r)/r,k=Math.floor(y/r)*nx+Math.floor(x/r)
-  for(let q=0;q<2;q++)(q?Y:X)[y*w+x]=(1-v)*((1-u)*grid[k][q]+u*grid[k+1][q])+v*((1-u)*grid[k+nx][q]+u*grid[k+nx+1][q])
+ for(let y=0;y<h;y++){
+  const v=(y%r)/r,base=Math.floor(y/r)*nx
+  for(let x=0;x<w;x++){
+   const u=(x%r)/r,k=base+Math.floor(x/r),i=y*w+x
+   X[i]=(1-v)*((1-u)*gx[k]+u*gx[k+1])+v*((1-u)*gx[k+nx]+u*gx[k+nx+1])
+   Y[i]=(1-v)*((1-u)*gy[k]+u*gy[k+1])+v*((1-u)*gy[k+nx]+u*gy[k+nx+1])
+  }
  }
  return {X,Y}
 }
-function mix(a,b,w,h,enabled){
- const f=enabled?field(a,b,w,h):null
- const out=createCanvas(w,h),ctx=out.getContext('2d')
+// Some canvas builds expose a writable RGBA surface via data(). Verify
+// both drawing and reading it back before using that path. All morph pixels
+// are opaque, so no premultiplication or colour conversion is necessary.
+let writableSurface
+function pixelWriter(out,ctx,w,h){
+ if(writableSurface===undefined){
+  writableSurface=false
+  try{
+   const test=createCanvas(1,1),copy=createCanvas(1,1)
+   test.getContext('2d').clearRect(0,0,1,1)
+   test.data().set([29,64,127,255])
+   copy.getContext('2d').drawImage(test,0,0)
+   writableSurface=copy.data().equals(Buffer.from([29,64,127,255]))
+  }catch{}
+ }
+ if(writableSurface)return pixels=>{
+  // Invalidate the canvas snapshot cached by drawImage for live previews.
+  ctx.clearRect(0,0,1,1)
+  out.data().set(pixels)
+  return out
+ }
+ const image=new ImageData(w,h)
+ return pixels=>{image.data.set(pixels);ctx.putImageData(image,0,0);return out}
+}
+function mix(a,b,w,h,enabled,pool,out=createCanvas(w,h)){
+ const f=enabled?field(a,b,w,h,pool):null
+ const ctx=out.getContext('2d')
  if(!f)return t=>{ctx.globalAlpha=1;ctx.drawImage(a.canvas,0,0);ctx.globalAlpha=t;ctx.drawImage(b.canvas,0,0);ctx.globalAlpha=1;return out}
- const A=a.canvas.getContext('2d').getImageData(0,0,w,h).data,B=b.canvas.getContext('2d').getImageData(0,0,w,h).data
- const pixels=new ImageData(w,h),D=pixels.data,row=w*4
- function bilinear(src,i,u,v){
-  return (1-v)*(src[i]+u*(src[i+1*4]-src[i]))+v*(src[i+row]+u*(src[i+row+4]-src[i+row]))
+ const writePixels=pixelWriter(out,ctx,w,h)
+ const read=im=>im.canvas.getContext('2d').getImageData(0,0,w,h).data
+ const shared=pool?.buffers()
+ if(shared){
+  shared.A.set(read(a));shared.B.set(read(b))
+  const prepare=t=>pool.blend(t),present=()=>writePixels(shared.D)
+  return Object.assign(async t=>{await prepare(t);return present()},{prepare,present})
  }
- return t=>{
-  const inv=1-t
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const k=y*w+x,i=k*4,dx=f.X[k],dy=f.Y[k];D[i+3]=255
-   if(Math.abs(dx)+Math.abs(dy)<.025){
-    for(let c=0;c<3;c++)D[i+c]=inv*A[i+c]+t*B[i+c]
-   }else{
-    const ax=Math.max(0,Math.min(w-1.001,x-t*dx)),ay=Math.max(0,Math.min(h-1.001,y-t*dy))
-    const bx=Math.max(0,Math.min(w-1.001,x+inv*dx)),by=Math.max(0,Math.min(h-1.001,y+inv*dy))
-    const p=((ay|0)*w+(ax|0))*4,q=((by|0)*w+(bx|0))*4
-    for(let c=0;c<3;c++)D[i+c]=inv*bilinear(A,p+c,ax%1,ay%1)+t*bilinear(B,q+c,bx%1,by%1)
-   }
-  }
-  ctx.putImageData(pixels,0,0);return out
- }
+ const data={w,h,A:read(a),B:read(b),...f,D:new Uint8ClampedArray(w*h*4)}
+ return t=>{blendRows(data,t,0,h);return writePixels(data.D)}
 }
 function args(w,h,total,s,file){
  const duration=total/30,fadeIn=Math.min(2.5,duration*.24),fadeOut=Math.min(3.5,duration*.32)
@@ -133,9 +154,10 @@ async function render(root,folder,timeline,s,progress,size=sizes[s.shape],observ
    if(key==='progress')report({encoded,bytes})
   }
  })
- const output=createCanvas(w,h),context=output.getContext('2d')
+ const output=createCanvas(w,h),context=output.getContext('2d'),pool=new MorphPool(w,h)
  async function write(canvas,text,amount,count=1){
-  context.drawImage(canvas,0,0);caption(context,text,amount)
+  if(canvas!==output)context.drawImage(canvas,0,0)
+  caption(context,text,amount)
   const data=output.data()
   for(let i=0;i<count;i++){
    if(failure||proc.stdin.destroyed)throw failure||Error('Encoder stopped.')
@@ -160,11 +182,19 @@ async function render(root,folder,timeline,s,progress,size=sizes[s.shape],observ
    stage('Preparing next photo',j-1,timeline[j].file)
    const b=await portrait(root,timeline[j],s,w,h)
    stage(s.mode==='morph'?'Calculating transition':'Preparing fade',j-1,timeline[j].file)
-   const blend=mix(a,b,w,h,s.mode==='morph')
+   const blend=mix(a,b,w,h,s.mode==='morph',pool,output)
    stage('Rendering transition',j-1,timeline[j].file)
+   const fraction=k=>{const u=k/fade;return u*u*(3-2*u)}
+   if(blend.prepare)await blend.prepare(fraction(1))
    for(let k=1;k<fade;k++){
-    const u=k/fade,t=u*u*(3-2*u)
-    await write(blend(t),t<.5?a.caption:b.caption,a.caption===b.caption?1:Math.min(1,Math.abs(t*2-1)*1.6))
+    const t=fraction(k)
+    // present() copies the shared pixels to the output canvas. Workers can
+    // compute the next frame while FFmpeg drains this one, without touching
+    // the canvas used by captions, the encoder or the live preview.
+    const frame=blend.present?blend.present():blend(t)
+    const written=write(frame,t<.5?a.caption:b.caption,a.caption===b.caption?1:Math.min(1,Math.abs(t*2-1)*1.6))
+    if(blend.prepare&&k+1<fade)await Promise.all([written,blend.prepare(fraction(k+1))])
+    else await written
    }
    a=b
   }
@@ -176,6 +206,6 @@ async function render(root,folder,timeline,s,progress,size=sizes[s.shape],observ
   fs.renameSync(tmp,end);progress(100);return end
  }catch(e){
   proc.kill();await exited;fs.rmSync(tmp,{force:true});throw Error(log||e.message)
- }
+ }finally{await pool.close()}
 }
 module.exports={render,tracks,frames,pace,sizes,ffmpeg,song,args,label,field,mix}

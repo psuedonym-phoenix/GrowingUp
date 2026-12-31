@@ -37,6 +37,7 @@ npm install --ignore-scripts --no-audit --no-fund --include=optional
 node tests\regression.js
 node tests\browser.js
 node tests\sound.js
+node tests\morph.js
 node tests\render-progress.js
 ~~~
 
@@ -47,6 +48,13 @@ node tests\render-progress.js
 
 The packer verifies the original music checksums and restores missing WAV assets from GrowingUp-GitHub.zip if necessary. Keep that original archive in a source checkout. The render-progress test checks changing output-frame previews, responsiveness during a full-resolution morph, encoder progress and error handling.
 
+## Measure export performance
+
+Run `node tests/benchmark.js morph` or `node tests/benchmark.js fade` with the installed dependencies. On Windows, use the same application directory as the tests above. The benchmark makes four synthetic 1600 × 1600 images with 46 landmarks each and exports a 174-frame 1080 × 1920 MP4 with dates, normal pacing, preview generation and no music. The timer includes loading the photos, rendering the frames, draining FFmpeg and finalizing the MP4. It excludes generating the fixture images. Temporary files are removed when it finishes.
+
+For a comparison, copy the same benchmark script into both revisions and alternate runs on the same machine. Compare the median elapsed times. In three runs per revision on a Linux test environment with nine logical CPUs, the previous renderer took 23.59 seconds (7.38 frames/s) at the median. The parallel renderer took 6.25 seconds (27.84 frames/s). Results vary by hardware, input and workload. Fade-only exports skip morph calculations.
+
+The morph test checks reference pixel hashes, preview refresh, helper reuse, worker failure recovery and cleanup. The parallel path shares aligned input pixels and displacement maps across the workers. Helpers claim 16 rows at a time and finish each frame before it is copied to the output canvas. Only one additional frame can be in progress while the encoder drains.
 
 ## Windows automation
 

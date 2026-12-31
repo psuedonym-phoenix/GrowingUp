@@ -1,5 +1,5 @@
 {
-  "name":"growing-up-audio","private":true,"version":"1.0.0-preview.2","license":"GPL-3.0-only",
+  "name":"growing-up-audio","private":true,"version":"1.0.0-preview.3","license":"GPL-3.0-only",
   "description":"Local family photo timeline and music player",
   "dependencies":{
     "@ffmpeg-installer/win32-x64":"4.1.0",

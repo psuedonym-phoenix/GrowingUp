@@ -11,6 +11,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
+      # Initialize Git with the object format used by this repository.
+      - name: Detect commit format
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_SHA.Length -eq 64) { 'GIT_DEFAULT_HASH=sha256' >> $env:GITHUB_ENV }
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -30,6 +35,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'First launch failed' }
           & .\out\GrowingUp.exe --help
           if ($LASTEXITCODE -ne 0) { throw 'Second launch failed' }
+      - name: Check the distributed update against the original music edition
+        shell: pwsh
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'Growing Up Update Test'
+          $base = Join-Path $env:LOCALAPPDATA 'GrowingUp\AudioV1'
+          $patch = Join-Path $env:RUNNER_TEMP 'Growing Up Patch'
+          Expand-Archive -LiteralPath 'GrowingUp-GitHub.zip' -DestinationPath $base
+          New-Item -ItemType File -Path (Join-Path $base 'ready-v1') | Out-Null
+          Expand-Archive -LiteralPath 'GrowingUp-Render-Update.zip' -DestinationPath $patch
+          & powershell.exe -NoProfile -File (Join-Path $patch 'tools\update-installed.ps1')
+          if ($LASTEXITCODE -ne 0) { throw 'Patch installation failed' }
+          foreach ($source in Get-ChildItem (Join-Path $patch 'app') -File) {
+            $actual = Get-FileHash (Join-Path $base "app\$($source.Name)")
+            $expected = Get-FileHash (Join-Path 'app' $source.Name)
+            if ($actual.Hash -ne $expected.Hash) { throw "Patch mismatch for $($source.Name)" }
+          }
       - name: Exercise the actual Windows libraries and saved project format
         shell: pwsh
         run: |
@@ -40,6 +61,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Project tests failed' }
           node tests/browser.js
           if ($LASTEXITCODE -ne 0) { throw 'Review tests failed' }
+          node tests/morph.js
+          if ($LASTEXITCODE -ne 0) { throw 'Morph pixel checks failed' }
           node tests/render-progress.js
           if ($LASTEXITCODE -ne 0) { throw 'Render progress tests failed' }
           Pop-Location

@@ -30,7 +30,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Could not download media libraries. Check the connection and reopen.' }
     & $node 'app\main.js' --self-test
     if ($LASTEXITCODE -ne 0) { throw 'Media library check failed.' }
-    [IO.File]::WriteAllText((Join-Path $base 'ready-v2'),'ready')
+    [IO.File]::WriteAllText((Join-Path $base 'ready-v3'),'ready')
 } catch {
     Write-Host $_ -ForegroundColor Red
     exit 1
