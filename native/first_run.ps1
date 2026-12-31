@@ -13,8 +13,22 @@ try {
     if (!(Test-Path -LiteralPath $node) -or !(Test-Path -LiteralPath $npm)) {
         $file = Join-Path $base 'node.zip'
         Invoke-WebRequest -UseBasicParsing 'https://nodejs.org/dist/v24.14.0/node-v24.14.0-win-x64.zip' -OutFile $file
-        if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne '313fa40c0d7b18575821de8cb17483031fe07d95de5994f6f435f3b345f85c66') { throw 'Invalid Node download.' }
-        Expand-Archive -LiteralPath $file -DestinationPath $base -Force
+        # Keep the pinned checksum even when the parent PowerShell session
+        # has a different module path and Get-FileHash cannot be loaded.
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { $digest = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($file))).Replace('-','') }
+        finally { $sha.Dispose() }
+        if ($digest -ne '313fa40c0d7b18575821de8cb17483031fe07d95de5994f6f435f3b345f85c66') { throw 'Invalid Node download.' }
+        $runtimeZip = [IO.Compression.ZipFile]::OpenRead($file)
+        try {
+            foreach ($entry in $runtimeZip.Entries) {
+                if (!$entry.Name) { continue }
+                $target = [IO.Path]::GetFullPath((Join-Path $base $entry.FullName))
+                if (!$target.StartsWith($nodeDir + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unexpected runtime path.' }
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$target,$true)
+            }
+        } finally { $runtimeZip.Dispose() }
         Remove-Item -LiteralPath $file
     }
     $archive = [IO.Compression.ZipFile]::OpenRead($env:GU_PROGRAM)
