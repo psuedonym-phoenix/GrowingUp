@@ -1,0 +1,54 @@
+name: Windows preview
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+      - name: Build launcher and native library
+        shell: cmd
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          if errorlevel 1 exit /b 1
+          call Build.cmd
+      - name: Check first launch in a clean user directory
+        shell: pwsh
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'Growing Up Test'
+          New-Item -ItemType Directory -Force -Path $env:LOCALAPPDATA | Out-Null
+          & .\out\GrowingUp.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'First launch failed' }
+          & .\out\GrowingUp.exe --help
+          if ($LASTEXITCODE -ne 0) { throw 'Second launch failed' }
+      - name: Exercise the actual Windows libraries and saved project format
+        shell: pwsh
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP 'Growing Up Test\GrowingUp\AudioV1'
+          Copy-Item -Recurse tests $base
+          Push-Location $base
+          node tests/regression.js
+          if ($LASTEXITCODE -ne 0) { throw 'Project tests failed' }
+          node tests/browser.js
+          if ($LASTEXITCODE -ne 0) { throw 'Review tests failed' }
+          node tests/render-progress.js
+          if ($LASTEXITCODE -ne 0) { throw 'Render progress tests failed' }
+          Pop-Location
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrowingUp-Windows-x64
+          path: |
+            out/GrowingUp.exe
+            LICENSE
+            README.md
+            THIRD_PARTY.md
+            app/music/LICENSE.txt

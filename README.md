@@ -6,9 +6,17 @@ Turn a folder of family photos into a short film that shows how a face changes o
 
 This is a preview. Keep the original photos and your previous installation. The Windows launcher is unsigned. A Windows build workflow is included in the source. The cross-built preview has been tested with simulated face data and real MP4 exports on Linux. End-to-end Windows installation and live face recognition still need verification.
 
+## Render monitor update
+
+Video export now shows a live preview of the most recent actual rendered video frame, including date/age captions. This is not a slideshow of thumbnails. The monitor displays the current photo/transition, generated and encoded frame counts, elapsed time, average render speed, estimated remaining time and encoded output size. Rendering runs in a separate worker, so the local review page can keep responding during expensive calculations. The preview stays at the most recent frame while the renderer is busy. After 15 seconds without progress it shows a warning, and after 60 seconds it indicates a possible stall. These warnings are advisory; complex frames and final encoding can legitimately take longer. A connection problem is reported separately.
+
+**Already using the music edition?** Download [GrowingUp-Render-Update.zip](GrowingUp-Render-Update.zip), extract it, close Growing Up completely, and run **Update.cmd**. Reopen your existing EXE. The update checks the installed source files and backs them up before changing them. Your projects, settings, models and videos are not changed.
+
+For a fresh installation, use a current Windows build from [Actions](../../actions) or build from source. The two original ZIP files at the repository root are unchanged legacy snapshots; they do not contain the live render monitor. If you install the original music Windows ZIP instead, run it once and then apply the update above.
+
 ## Quick start
 
-1. Get the Windows ZIP from the project's **Releases** section when a release is available. Extract it to a writable folder. If you have only the source code, follow [Build from source](BUILD.md).
+1. Get a current Windows build from the project's **Actions** or **Releases** section, when available. Extract it to a writable folder. If you have only the source code, follow [Build from source](BUILD.md).
 2. Double-click **GrowingUp.exe**. First use downloads a private runtime, media libraries and the face detection model. Allow several hundred megabytes for downloads and installation, plus room for thumbnails and videos. You do not need to install Python, Node.js, Rust or FFmpeg yourself.
 3. Choose a folder of photos. Subfolders are included. Try 20 to 50 pictures from several months for your first movie. Keep the console and browser tab open while scanning.
 4. Review **Timeline**, **Group photos** and **Missing dates**. At least two dated photos must be eligible.
@@ -63,7 +71,7 @@ Choose a mood, click **Preview** and set **Volume**. The selected music and leve
 | [Starlight](app/music/starlight.wav) | Rounded kalimba notes and soft chords | 45.00 s |
 | [Keepsake](app/music/keepsake.wav) | Fingerpicked guitar and warm strings | 45.06 s |
 | [Wonder](app/music/wonder.wav) | Floating, bell-like tones | 44.96 s |
-| [Sunbeams](app/music/sunbeams.wav) | Light ukulele and marimba | 45.32 s |
+| Sunbeams (included in the original source archive; restored automatically during builds) | Light ukulele and marimba | 45.32 s |
 
 **No music** creates a silent video with no audio stream. With a soundtrack, the MP4 uses stereo AAC at 48 kHz. The music files are [CC0](app/music/LICENSE.txt).
 

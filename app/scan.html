@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Growing Up · Preparing your photos</title>
+<style>
+body{display:grid;place-items:center;min-height:96vh;background:#f7f6f1;color:#193d35;font:16px/1.55 'Segoe UI',sans-serif}
+main{width:min(85vw,520px);background:white;padding:clamp(20px,5vw,45px);border:1px solid #dae3dc;border-radius:20px}h1{font:36px Georgia}progress{width:100%;accent-color:#247056}small{color:#547269}#detail{overflow-wrap:anywhere}a{color:#175c49}
+</style>
+<main><small>GROWING UP &nbsp; / &nbsp; ON THIS PC</small><h1 id="msg">Preparing photos…</h1>
+<progress id="bar"></progress><p id="detail"></p><small id="help">Keep this tab and the application open. Photos stay on your computer.</small></main>
+<script src="detect.js"></script>
+<script>
+const el=id=>document.getElementById(id)
+let started=false,stopped=false
+const base=new URL('.',location.href).href
+function fail(e){
+ stopped=true;el('msg').textContent='The scan stopped';el('detail').textContent=e.message||e
+ el('help').textContent='Close the application and reopen it to resume. For manual review use --manual. Use a current Edge or Chrome browser with WebGL enabled for automatic detection.'
+}
+async function check(){
+ const s=await (await fetch('scan/status')).json()
+ if(s.error)return fail(s.error)
+ if(s.ready){location.replace(base);return}
+ if(stopped)return
+ el('msg').textContent=s.message
+ el('detail').textContent=s.total?s.done+' of '+s.total+' · '+(s.reused||0)+' reused':''
+ if(s.total){el('bar').max=s.total;el('bar').value=s.done}
+ if(!started&&s.workers){
+  started=true
+  const opt={base,features:s.features}
+  if(window.Worker&&window.OffscreenCanvas&&new OffscreenCanvas(2,2).getContext('webgl2')){
+   for(let j=0;j<s.workers;j++){
+    const w=new Worker('detect.js')
+    w.onmessage=e=>{if(e.data.error)fail(e.data.error);w.terminate()}
+    w.onerror=e=>fail(e.message||'Unable to start the face scanner.')
+    w.postMessage(opt)
+   }
+  }else runScan(opt).catch(fail)
+ }
+ if(!stopped)setTimeout(()=>check().catch(fail),500)
+}
+check().catch(fail)
+</script></html>
