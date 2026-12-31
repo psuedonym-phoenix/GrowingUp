@@ -77,7 +77,7 @@ void start(void) {
     n=length(node);
     append(script,node);
     append(script,L"app\\main.js");
-    if(!file(node,n,L"ready-v1") || !file(node,n,L"app\\main.js") ||
+    if(!file(node,n,L"ready-v2") || !file(node,n,L"app\\main.js") ||
        !file(node,n,L"node-v24.14.0-win-x64\\node.exe")) {
         U size=GetSystemDirectoryW(shell,CAP);
         if(!size||size>=CAP) fail();

@@ -4,7 +4,7 @@ fn launch() -> io::Result<bool> {
     let exe = env::current_exe()?;
     let node = home.join(r"node-v24.14.0-win-x64\node.exe");
     let app = home.join(r"app\main.js");
-    if !node.is_file() || !app.is_file() || !home.join("ready-v1").is_file() {
+    if !node.is_file() || !app.is_file() || !home.join("ready-v2").is_file() {
         let windows=env::var_os("SystemRoot").unwrap_or_else(||r"C:\Windows".into());
         let shell=Path::new(&windows).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
         if !Command::new(shell).env("GU_PROGRAM",&exe)

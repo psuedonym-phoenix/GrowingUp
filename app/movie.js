@@ -95,7 +95,7 @@ function mix(a,b,w,h,enabled){
 }
 function args(w,h,total,s,file){
  const duration=total/30,fadeIn=Math.min(2.5,duration*.24),fadeOut=Math.min(3.5,duration*.32)
- const a=['-hide_banner','-loglevel','error','-nostdin','-f','rawvideo','-pix_fmt','rgba','-video_size',w+'x'+h,'-framerate','30','-i','pipe:0']
+ const a=['-hide_banner','-loglevel','error','-nostdin','-progress','pipe:1','-nostats','-f','rawvideo','-pix_fmt','rgba','-video_size',w+'x'+h,'-framerate','30','-i','pipe:0']
  if(s.music!=='off'){
   // Keep a single sample stream through every seam. Trim and envelope only
   // after looping. A 48 kHz output contains exactly 1600 samples per frame.
@@ -105,16 +105,34 @@ function args(w,h,total,s,file){
  }else a.push('-an')
  return [...a,'-c:v','libx264','-crf','17','-preset','veryfast','-pix_fmt','yuv420p','-t',duration.toFixed(7),'-movflags','+faststart',file]
 }
-async function render(root,folder,timeline,s,progress,size=sizes[s.shape]){
+async function render(root,folder,timeline,s,progress,size=sizes[s.shape],observe=()=>{}){
  if(timeline.length<2)throw Error('Choose at least two dated photos.')
  const [w,h]=size,[hold,fade]=pace[s.pace],total=frames(timeline.length,s)
  const end=path.join(folder,'Growing-up-'+new Date().toISOString().replace(/[:.]/g,'-')+'.mp4')
  const tmp=end.replace('.mp4','.part.mp4')
- let n=0,log='',failure
- const proc=spawn(ffmpeg,args(w,h,total,s,tmp),{stdio:['pipe','ignore','pipe'],windowsHide:true})
+ let n=0,log='',failure,lastPreview=0,lastReport=0
+ const report=detail=>observe({type:'progress',...detail})
+ const stage=(name,j,next='')=>report({stage:name,photo:j+1,current:timeline[j].file,next})
+ const previewScale=Math.min(1,440/Math.max(w,h))
+ const preview=createCanvas(Math.max(1,Math.round(w*previewScale)),Math.max(1,Math.round(h*previewScale)))
+ const previewCtx=preview.getContext('2d')
+ const proc=spawn(ffmpeg,args(w,h,total,s,tmp),{stdio:['pipe','pipe','pipe'],windowsHide:true})
  proc.on('error',e=>failure=e);proc.stdin.on('error',e=>failure=e)
  const exited=new Promise(resolve=>proc.on('close',resolve))
  proc.stderr.on('data',b=>log=(log+b).slice(-2400))
+ // FFmpeg reports real encoder progress, independently of submitted frames.
+ let pending='',encoded=0,bytes=0
+ proc.stdout.setEncoding('utf8')
+ proc.stdout.on('data',chunk=>{
+  pending+=chunk
+  const lines=pending.split(/\r?\n/);pending=lines.pop()
+  for(const line of lines){
+   const [key,value]=line.split('='),number=Number(value)
+   if(key==='frame'&&Number.isFinite(number))encoded=Math.max(encoded,number)
+   if(key==='total_size'&&Number.isFinite(number))bytes=Math.max(bytes,number)
+   if(key==='progress')report({encoded,bytes})
+  }
+ })
  const output=createCanvas(w,h),context=output.getContext('2d')
  async function write(canvas,text,amount,count=1){
   context.drawImage(canvas,0,0);caption(context,text,amount)
@@ -122,21 +140,37 @@ async function render(root,folder,timeline,s,progress,size=sizes[s.shape]){
   for(let i=0;i<count;i++){
    if(failure||proc.stdin.destroyed)throw failure||Error('Encoder stopped.')
    if(!proc.stdin.write(data))await once(proc.stdin,'drain')
-   n++;if(n%4===0)progress(Math.min(99,Math.round(n*100/total)))
+   n++
+   const now=Date.now()
+   if(n===1||n===total||now-lastReport>=300){lastReport=now;report({generated:n});progress(Math.min(99,Math.floor(n*100/total)))}
+   if(n===1||n===total||now-lastPreview>=850){
+    lastPreview=now
+    // Downsample the actual composed output, including date/age captions.
+    previewCtx.drawImage(output,0,0,preview.width,preview.height)
+    observe({type:'preview',jpeg:await preview.encode('jpeg',75)})
+   }
   }
  }
  try{
+  stage('Preparing photo',0)
   let a=await portrait(root,timeline[0],s,w,h)
   for(let j=1;j<timeline.length;j++){
+   stage('Rendering portrait',j-1)
    await write(a.canvas,a.caption,1,hold+(j===1?30:0))
-   const b=await portrait(root,timeline[j],s,w,h),blend=mix(a,b,w,h,s.mode==='morph')
+   stage('Preparing next photo',j-1,timeline[j].file)
+   const b=await portrait(root,timeline[j],s,w,h)
+   stage(s.mode==='morph'?'Calculating transition':'Preparing fade',j-1,timeline[j].file)
+   const blend=mix(a,b,w,h,s.mode==='morph')
+   stage('Rendering transition',j-1,timeline[j].file)
    for(let k=1;k<fade;k++){
     const u=k/fade,t=u*u*(3-2*u)
     await write(blend(t),t<.5?a.caption:b.caption,a.caption===b.caption?1:Math.min(1,Math.abs(t*2-1)*1.6))
    }
    a=b
   }
+  stage('Rendering portrait',timeline.length-1)
   await write(a.canvas,a.caption,1,hold+30)
+  report({stage:'Finishing MP4',generated:n})
   proc.stdin.end()
   if((await exited)!==0||n!==total)throw failure||Error('Could not finish video.')
   fs.renameSync(tmp,end);progress(100);return end

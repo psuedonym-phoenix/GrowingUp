@@ -1,7 +1,7 @@
 'use strict'
 const {fs,path,read,save,key}=require('./store'),{timeline,valid,age,bucket}=require('./core')
 const {local,dates}=require('./dates'),{Matching}=require('./matching'),{image,align,jpeg}=require('./photos')
-const movie=require('./movie')
+const movie=require('./movie'),{startRender}=require('./render-job')
 const defaults={interval:'month',shape:'square',mode:'morph',pace:'normal',dob:'',dates:'full',music:'off',volume:65}
 function settings(s){
  const v={...defaults}
@@ -143,10 +143,9 @@ class Project{
  export(){
   if(this.status.running||this.match.status.running)throw Error('Wait for the current job to finish.')
   if(this.order.length<2)throw Error('Select at least two dated pictures.')
-  this.status={running:true,percent:0}
-  this.job=movie.render(this.root,this.folder,this.order.map(i=>this.effective[i]),this.settings,n=>this.status.percent=n).then(file=>{
-   console.log('Saved',file);this.status={running:false,percent:100,file}
-  }).catch(e=>{console.error(e.message);this.status={running:false,error:e.message}})
+  this.renderJob=startRender(this.root,this.folder,this.order.map(i=>this.effective[i]),this.settings)
+  this.status=this.renderJob.status
+  this.job=this.renderJob.promise.then(file=>console.log('Saved',file)).catch(e=>console.error(e.message))
   return this.status
  }
 }

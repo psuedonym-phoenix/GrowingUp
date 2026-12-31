@@ -40,6 +40,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Project tests failed' }
           node tests/browser.js
           if ($LASTEXITCODE -ne 0) { throw 'Review tests failed' }
+          node tests/render-progress.js
+          if ($LASTEXITCODE -ne 0) { throw 'Render progress tests failed' }
           Pop-Location
       - uses: actions/upload-artifact@v4
         with:

@@ -3,6 +3,7 @@
 'use strict'
 const path=require('node:path'),fs=require('node:fs'),zlib=require('node:zlib')
 function pack(folder){
+ require('./restore_music')()
  const src=path.resolve(__dirname,'..'),app=path.join(src,'app')
  const data=[fs.readFileSync(path.join(folder,'host.exe'))],central=[]
  const files=fs.readdirSync(app,{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>{

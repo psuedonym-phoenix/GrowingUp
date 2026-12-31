@@ -57,7 +57,11 @@ async function serve(opt){
     if(!p)throw Error('Scan still in progress.')
     if(route==='state')return reply(p.info())
     if(route==='match-status')return reply(p.match.status)
-    if(route==='status')return reply(p.status)
+    if(route==='status')return reply({...p.status,serverTime:Date.now()})
+    if(route==='render-preview'){
+     const jpeg=p.renderJob?.preview
+     return jpeg?reply(jpeg,'image/jpeg'):reply({},'application/json',404)
+    }
     if(route.startsWith('music/')){
      const file=song(route.slice(6)),size=fs.statSync(file).size
      const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/),start=range?+range[1]:0,end=range&&range[2]?Math.min(+range[2],size-1):size-1

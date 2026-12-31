@@ -52,6 +52,23 @@ dialog::backdrop{background:#12231ed0}dialog header{background:none;color:var(--
 #actions{margin-top:14px;padding-top:16px;border-top:1px solid var(--line);justify-content:flex-end;flex-wrap:wrap}
 #skip{color:#8d402f;margin-right:auto}.smallbox{width:480px;overflow-wrap:anywhere}.smallbox p{margin:14px 0}.smallbox .actions{justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
 progress{width:100%;height:16px;accent-color:var(--accent)}#message{background:#fbede0;padding:12px 16px;border-radius:12px;margin:14px auto}
+#exportBox{width:min(850px,94vw);max-height:94vh}
+.render-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.render-screen{background:#172c28;min-height:230px;height:min(440px,46vh);border-radius:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;color:#cbdcd5;text-align:center;padding:12px}
+#renderFrame{width:100%;height:100%;object-fit:contain}
+.render-screen .frame-tag{position:absolute;bottom:9px;left:10px;background:#172c28e0;color:white;border-radius:5px;padding:4px 8px;font-size:11px}
+.render-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.render-metrics div{background:#f4f6f2;border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
+.render-metrics span{display:block;color:var(--muted);font-size:12px}
+.render-metrics strong{font-size:20px;font-variant-numeric:tabular-nums}
+#renderPercent{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}
+#renderPhase{font-weight:600;margin-top:8px}
+#renderPhoto{font-size:13px;overflow-wrap:anywhere;color:var(--text);margin-top:4px}
+#renderHealth{background:#e5efe8;padding:10px 12px;border-radius:8px;font-size:13px;color:var(--accent);margin:12px 0}
+#renderHealth[data-state="waiting"]{background:#fff2dc;color:#75480b}
+#renderHealth[data-state="stalled"]{background:#fbe5df;color:#893b28}
+#exportText{font-size:13px;color:var(--muted);margin:10px 0 0}
+@media(max-width:660px){.render-layout{grid-template-columns:1fr;gap:14px}.render-screen{min-height:140px;height:32vh}}
 [hidden]{display:none!important}
 @media(max-width:760px){.split{grid-template-columns:1fr}.tools span{display:none}.settings{padding:14px;gap:10px}.settings label:not(.check){min-width:130px}.settings select{font-size:14px}#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.summary{margin:22px 0 16px}.brand{font-size:22px}.tools{gap:4px}.tools button{padding:7px}dialog{padding:16px}.stage{min-height:130px}#full{max-height:36vh}.tabs button{padding:7px}}
 #dob{width:100%;display:block;margin-top:5px;padding:8px;background:var(--paper);border-color:transparent;font-weight:400}
@@ -162,7 +179,31 @@ progress{width:100%;height:16px;accent-color:var(--accent)}#message{background:#
 <p id="editMsg" class="warn" role="alert"></p>
 <div id="actions" class="actions"><button id="skip">Exclude</button><button id="later" hidden>Skip for now</button><button id="reset">Let app choose</button><button id="pin" hidden>Pin to timeline</button><button id="save" class="primary">Pin to timeline</button></div>
 </dialog>
-<dialog class="smallbox" id="exportBox"><h2 id="exportTitle">Creating your video</h2><p id="exportText"></p><progress id="progress" max="100" value="0"></progress><div class="actions" id="done" hidden><button id="back">Back to review</button><button class="primary" id="show">Open folder</button></div></dialog>
+<dialog class="smallbox" id="exportBox">
+ <h2 id="exportTitle">Creating your video</h2>
+ <div class="render-layout">
+  <div class="render-screen">
+   <span id="renderPlaceholder">Preparing the first frame…</span>
+   <img id="renderFrame" alt="Latest rendered video frame" hidden>
+   <span class="frame-tag" id="renderTag" hidden>Latest rendered frame</span>
+  </div>
+  <div>
+   <div id="renderPercent">0%</div><progress id="progress" max="100" value="0" aria-label="Video render progress"></progress>
+   <div id="renderPhase">Starting renderer</div><div id="renderPhoto"></div>
+   <div class="render-metrics">
+    <div><span>Frames rendered</span><strong id="renderCount">0 / —</strong></div>
+    <div><span>Frames encoded</span><strong id="renderEncoded">0</strong></div>
+    <div><span>Elapsed time</span><strong id="renderElapsed">0s</strong></div>
+    <div><span>Render speed</span><strong id="renderSpeed">—</strong></div>
+    <div><span>Estimated remaining</span><strong id="renderEta">—</strong></div>
+    <div><span>Encoder output</span><strong id="renderBytes">—</strong></div>
+   </div>
+   <p id="renderHealth" role="status" data-state="working">Waiting for the renderer…</p>
+   <p id="exportText">Keep the program window open.</p>
+  </div>
+ </div>
+ <div class="actions" id="done" hidden><button id="back">Back to review</button><button class="primary" id="show">Open folder</button></div>
+</dialog>
 <dialog class="smallbox" id="bye"><h2>Review closed</h2><p>Your choices are saved on this computer. You can close the tab.</p></dialog>
 <script>
 'use strict'
@@ -577,24 +618,81 @@ $('stop').onclick=async()=>{stopMusic();try{await api('stop',{});$('bye').showMo
 $('bye').oncancel=e=>e.preventDefault()
 $('exportBox').oncancel=e=>{if($('done').hidden)e.preventDefault()}
 $('back').onclick=()=>$('exportBox').close()
+function renderTime(seconds){
+ const n=Math.max(0,Math.floor(seconds))
+ return n>=3600?Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m':n>=60?Math.floor(n/60)+'m '+n%60+'s':n+'s'
+}
 async function exportMovie(start){
  stopMusic()
- $('progress').hidden=false;$('progress').value=0;$('done').hidden=true
- $('exportTitle').textContent='Creating your video';$('exportText').textContent='Please keep the program window open.'
+ const frame=$('renderFrame'),health=$('renderHealth'),progress=$('progress')
+ let status=null,lastResponse=Date.now(),previewKey='',requestFailed=false,clock
+ frame.hidden=true;frame.removeAttribute?.('src');$('renderTag').hidden=true
+ $('renderPlaceholder').hidden=false;$('renderPlaceholder').textContent='Preparing the first frame…'
+ progress.value=0;$('done').hidden=true
+ $('renderPercent').textContent='0%';$('renderPhase').textContent='Starting renderer';$('renderPhoto').textContent=''
+ for(const [id,value] of Object.entries({renderCount:'0 / —',renderEncoded:'0',renderElapsed:'0s',renderSpeed:'—',renderEta:'—',renderBytes:'—'}))$(id).textContent=value
+ health.textContent='Waiting for the renderer…';health.dataset.state='working'
+ $('exportTitle').textContent='Creating your video';$('exportText').textContent='Keep the program window open.'
  $('exportBox').showModal()
+ function tick(){
+  const now=Date.now()
+  if(!status||!status.running)return
+  // Use elapsed intervals from the server, not a potentially different PC clock.
+  const serverNow=(status.serverTime||status.startedAt)+(now-lastResponse)
+  const elapsed=Math.max(0,(serverNow-status.startedAt)/1000),idle=Math.max(0,(serverNow-status.lastProgressAt)/1000)
+  $('renderElapsed').textContent=renderTime(elapsed)
+  const rate=elapsed>0?status.generated/elapsed:0
+  $('renderSpeed').textContent=rate>0?rate.toFixed(1)+' fps':'—'
+  $('renderEta').textContent=status.generated>=status.total?'Finalizing…':status.generated>=10&&elapsed>=3&&idle<15&&rate>0?'~ '+renderTime((status.total-status.generated)/rate):'—'
+  if(requestFailed||now-lastResponse>4500){
+   health.dataset.state='waiting';health.textContent='Connection interrupted — reconnecting. Last response '+renderTime((now-lastResponse)/1000)+' ago.'
+  }else if(idle>=60){
+   health.dataset.state='stalled';health.textContent='No progress for '+renderTime(idle)+'. The render may be stalled. The local server is responding.'
+  }else if(idle>=15){
+   health.dataset.state='waiting';health.textContent='No new progress for '+renderTime(idle)+'. Still in: '+status.stage+'. Large frames may take longer.'
+  }else{
+   health.dataset.state='working';health.textContent='Renderer responding · last progress '+renderTime(idle)+' ago'
+  }
+ }
+ function display(s){
+  status=s;lastResponse=Date.now();requestFailed=false
+  progress.value=s.percent;$('renderPercent').textContent=s.percent+'%'
+  $('renderPhase').textContent=s.stage||'Starting renderer'
+  $('renderPhoto').textContent=s.photo?'Photo '+s.photo+' / '+s.photos+' · '+s.current+(s.next?' → '+s.next:''):''
+  $('renderCount').textContent=(s.generated||0)+' / '+(s.total||'—')
+  $('renderEncoded').textContent=String(s.encoded||0)
+  $('renderBytes').textContent=s.bytes?(s.bytes/1048576).toFixed(1)+' MB':'—'
+  const key=s.previewSession+'-'+s.previewRevision
+  if(s.previewRevision&&key!==previewKey){
+   previewKey=key
+   frame.onload=()=>{frame.hidden=false;$('renderPlaceholder').hidden=true;$('renderTag').hidden=false}
+   frame.onerror=()=>{previewKey=''}
+   frame.src='render-preview?rev='+encodeURIComponent(key)
+  }
+  tick()
+ }
+ async function poll(){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),3500)
+  try{
+   const response=await fetch('status',{signal:controller.signal,cache:'no-store'})
+   if(!response.ok)throw Error('Render status unavailable.')
+   return await response.json()
+  }finally{clearTimeout(timeout)}
+ }
  try{
-  let status=start?await api('render',{}):await api('status')
+  display(start?await api('render',{}):await poll())
+  clock=setInterval(tick,1000)
   while(status.running){
-   $('progress').value=status.percent
-   $('exportText').textContent=status.percent+'% complete. Keep the program window open.'
    await new Promise(resolve=>setTimeout(resolve,650))
-   status=await api('status')
+   try{display(await poll())}catch(e){requestFailed=true;tick()}
   }
   if(status.error)throw Error(status.error)
-  $('exportTitle').textContent='Your video is ready'
-  $('exportText').textContent=status.file
- }catch(e){$('exportTitle').textContent='Export interrupted';$('exportText').textContent=e.message}
- finally{$('progress').hidden=true;$('done').hidden=false}
+  $('exportTitle').textContent='Your video is ready';$('exportText').textContent=status.file
+  health.dataset.state='working';health.textContent='Complete · video saved successfully.'
+  $('renderElapsed').textContent=renderTime((status.lastProgressAt-status.startedAt)/1000)
+  $('renderEta').textContent='Done'
+ }catch(e){$('exportTitle').textContent='Export interrupted';$('exportText').textContent=e.message;health.dataset.state='stalled';health.textContent='Export did not complete.'}
+ finally{clearInterval(clock);$('done').hidden=false}
 }
 $('render').onclick=()=>exportMovie(true)
 api('state').then(s=>{state=s;draw();if(s.matching.status.running){$('identity').open=true;watchMatches()}if(s.status.running)exportMovie(false)}).catch(problem)

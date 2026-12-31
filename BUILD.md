@@ -32,16 +32,21 @@ For future releases, increment the ready marker name in the two launchers and fi
 For source-mode tests on Windows, run the following from the repository root with Node 24 and npm. Install FFprobe on PATH for the sound test.
 
 ~~~bat
+node tools\restore_music.js
 npm install --ignore-scripts --no-audit --no-fund --include=optional
 node tests\regression.js
 node tests\browser.js
 node tests\sound.js
+node tests\render-progress.js
 ~~~
 
 - The regression suite creates temporary synthetic images. It tests detection result processing with fixture landmarks, date handling, scan reuse, saved selections, matching with synthetic vectors, batch exclusion and restoration.
 - The review suite exercises the real HTML script against a test DOM and loopback server. It imports a synthetic project, checks a selection across a search filter, restores it, edits photos, renders a movie and reopens the saved project.
 - The sound suite encodes five movies with AAC and one silent movie. It checks stream duration, repeated audio and fade levels. It uses a temporary folder by default and requires FFprobe.
 - Running app/main.js directly uses the JavaScript calculation fallback when there is no native DLL. The installed copy uses the native core if the adapter passes its startup check.
+
+The packer verifies the original music checksums and restores missing WAV assets from GrowingUp-GitHub.zip if necessary. Keep that original archive in a source checkout. The render-progress test checks changing output-frame previews, responsiveness during a full-resolution morph, encoder progress and error handling.
+
 
 ## Windows automation
 

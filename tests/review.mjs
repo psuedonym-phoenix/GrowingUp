@@ -2,7 +2,7 @@ import assert from 'node:assert'
 const base=process.argv[2], origin=new URL(base).origin
 const html=await (await fetch(base)).text(), code=html.split('<script>')[1].split('</script>')[0]
 class Stub{
- constructor(id){this.id=id;this.value='';this.children=[];this.open=false;this.style={};this.classList={toggle(){}}}
+ constructor(id){this.id=id;this.value='';this.children=[];this.open=false;this.style={};this.dataset={};this.classList={toggle(){}}}
  pause(){this.paused=true}
  play(){this.paused=false}
  append(...args){this.children.push(...args)}
@@ -95,6 +95,16 @@ return (async function test(){
  await $('render').onclick()
  assert.equal($('voice').paused,true)
  assert.equal($('exportTitle').textContent,'Your video is ready',$('exportText').textContent)
+ assert.equal($('renderPercent').textContent,'100%')
+ assert.equal($('renderEta').textContent,'Done')
+ assert.ok($('renderFrame').src.startsWith('render-preview?rev='))
+ const preview=await fetch($('renderFrame').src)
+ assert.equal(preview.status,200)
+ assert.equal(preview.headers.get('content-type'),'image/jpeg')
+ assert.equal(preview.headers.get('cache-control'),'no-store')
+ const jpeg=new Uint8Array(await preview.arrayBuffer())
+ assert.deepEqual(Array.from(jpeg.slice(0,2)),[255,216])
+ assert.equal($('renderEncoded').textContent,$('renderCount').textContent.split(' / ')[1])
  console.log($('exportText').textContent)
 })()`)
 await run(document,(path,opt={})=>fetch(base+path,{...opt,headers:{...opt.headers,Origin:origin}}),assert,()=>new Promise(r=>setTimeout(r,300)))

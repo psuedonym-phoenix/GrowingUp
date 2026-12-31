@@ -18,7 +18,7 @@ static U length(const W* src){U n=0;while(src[n])n++;return n;}
 static int eq(const W*a,const W*b){while(*a&&*a==*b){++a;++b;}return *a==*b;}
 U MS GetModuleFileNameW(H h,W *s,U n){return length(copy(s,L"C:\\Family Photos\\GrowingUp.exe"));}
 U MS GetFileAttributesW(const W *s){
-    int ok=(mode==2||shell)&&(eq(s,L"D:\\Users\\A B\\GrowingUp\\AudioV1\\ready-v1")||
+    int ok=(mode==2||shell)&&(eq(s,L"D:\\Users\\A B\\GrowingUp\\AudioV1\\ready-v2")||
         eq(s,L"D:\\Users\\A B\\GrowingUp\\AudioV1\\app\\main.js")||
         eq(s,L"D:\\Users\\A B\\GrowingUp\\AudioV1\\node-v24.14.0-win-x64\\node.exe"));
     return ok?32:0xffffffff;
