@@ -32,8 +32,11 @@ try {
         $dest = Join-Path $app $f.Name
         if (Test-Path -LiteralPath $dest) {
             $actual = Get-UpdateHash $dest
+            # The previous Windows source build could check out HTML with CRLF.
+            # Accept only its exact known digest, never arbitrary local changes.
+            if ($f.Name -eq 'review.html' -and $actual -eq '9b1b6149e5a0d0e7bf5cce89deb8e5bb794e18dfa13e5fff3853069ede670e62') { continue }
             if ($actual -ne $f.Old -and $actual -ne $f.Previous -and $actual -ne $f.New) {
-                throw "Installed file differs from the supported version: $($f.Name). Nothing changed."
+                throw "Installed file differs from the supported version: $($f.Name) ($actual). Nothing changed."
             }
         } elseif ($f.Old) { throw "Installed file not found: $($f.Name). Nothing changed." }
     }

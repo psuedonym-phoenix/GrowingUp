@@ -47,7 +47,7 @@ jobs:
           $fixture = Join-Path $env:RUNNER_TEMP 'previous-renderer.zip'
           git fetch --no-tags --depth=1 origin $previous
           if ($LASTEXITCODE -ne 0) { throw 'Could not fetch previous renderer' }
-          git -c core.autocrlf=false archive --format=zip --output=$fixture $previous app/main.js app/project.js app/movie.js app/review.html app/render-job.js app/render-worker.js
+          git -c core.autocrlf=true archive --format=zip --output=$fixture $previous app/main.js app/project.js app/movie.js app/review.html app/render-job.js app/render-worker.js
           if ($LASTEXITCODE -ne 0) { throw 'Could not prepare update fixture' }
           Expand-Archive -LiteralPath $fixture -DestinationPath $base
           New-Item -ItemType File -Path (Join-Path $base 'ready-v2') | Out-Null
