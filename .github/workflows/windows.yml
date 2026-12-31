@@ -35,14 +35,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'First launch failed' }
           & .\out\GrowingUp.exe --help
           if ($LASTEXITCODE -ne 0) { throw 'Second launch failed' }
-      - name: Check the distributed update against the original music edition
+      - name: Check the distributed update against the previous renderer
         shell: powershell
         run: |
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'Growing Up Update Test'
           $base = Join-Path $env:LOCALAPPDATA 'GrowingUp\AudioV1'
           $patch = Join-Path $env:RUNNER_TEMP 'Growing Up Patch'
-          Expand-Archive -LiteralPath 'GrowingUp-GitHub.zip' -DestinationPath $base
-          New-Item -ItemType File -Path (Join-Path $base 'ready-v1') | Out-Null
+          # Use the actual app files from the last pre-optimization revision.
+          # The legacy source ZIP at the root is an empty archive.
+          $previous = '96fa2953a47a8d4b1f4d23283c4d0eea875060b989dc3b84c589754180534798'
+          $fixture = Join-Path $env:RUNNER_TEMP 'previous-renderer.zip'
+          git fetch --no-tags --depth=1 origin $previous
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch previous renderer' }
+          git -c core.autocrlf=false archive --format=zip --output=$fixture $previous app/main.js app/project.js app/movie.js app/review.html app/render-job.js app/render-worker.js
+          if ($LASTEXITCODE -ne 0) { throw 'Could not prepare update fixture' }
+          Expand-Archive -LiteralPath $fixture -DestinationPath $base
+          New-Item -ItemType File -Path (Join-Path $base 'ready-v2') | Out-Null
           Expand-Archive -LiteralPath 'GrowingUp-Render-Update.zip' -DestinationPath $patch
           & powershell.exe -NoProfile -File (Join-Path $patch 'tools\update-installed.ps1')
           if ($LASTEXITCODE -ne 0) { throw 'Patch installation failed' }

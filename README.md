@@ -12,7 +12,7 @@ This is a preview. Keep the original photos and your previous installation. The 
 
 **Morph and fade** automatically splits frame calculations across up to six CPU workers. It can start the next frame while FFmpeg encodes the current one. It uses one thread on low-memory or smaller machines and falls back to one if a helper fails. No additional software or settings are needed. The export monitor shows how many frames your PC renders per second. Finished movies still play at 30 fps with the same resolution, captions, pacing and H.264 quality settings.
 
-For a new installation, download a successful [Windows preview build](https://github.com/psuedonym-phoenix/GrowingUp/actions/workflows/windows.yml) or [build from source](BUILD.md). The original GrowingUp-GitHub.zip is a legacy source snapshot.
+For a new installation, download a successful [Windows preview build](https://github.com/psuedonym-phoenix/GrowingUp/actions/workflows/windows.yml) or [build from source](BUILD.md). Use the repository files for the current source. The legacy GrowingUp-GitHub.zip is empty.
 
 ### Reading the render monitor
 

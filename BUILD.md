@@ -46,7 +46,7 @@ node tests\render-progress.js
 - The sound suite encodes five movies with AAC and one silent movie. It checks stream duration, repeated audio and fade levels. It uses a temporary folder by default and requires FFprobe.
 - Running app/main.js directly uses the JavaScript calculation fallback when there is no native DLL. The installed copy uses the native core if the adapter passes its startup check.
 
-The packer verifies the original music checksums and restores missing WAV assets from GrowingUp-GitHub.zip if necessary. Keep that original archive in a source checkout. The render-progress test checks changing output-frame previews, responsiveness during a full-resolution morph, encoder progress and error handling.
+The packer verifies the music checksums. Keep the five WAV files under app/music in your checkout. Restore missing assets from Git. The render-progress test checks changing output-frame previews, responsiveness during a full-resolution morph, encoder progress and error handling.
 
 ## Measure export performance
 
